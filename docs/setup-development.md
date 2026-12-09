@@ -38,7 +38,7 @@ The API tests run against a real MongoDB at `mongodb://127.0.0.1:27017/toursaas_
 
 ## Logging in during development
 
-Login codes are delivered by WhatsApp in production. In development the `console` sender prints the code in the API log; it is refused in production.
+Login codes are delivered by WhatsApp in production. In development the code is **also printed in the API console** (a `DEV login code` line), in addition to the real WhatsApp send, so you can log in without waiting for a message and even if delivery fails. Until the WhatsApp sender is added, the console is the only delivery. In production codes are never logged, and the console-only sender is refused.
 
 ## Settings
 

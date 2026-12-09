@@ -12,6 +12,29 @@ export class ConsoleOtpSender implements OtpSender {
   }
 }
 
+/**
+ * Development only: prints the code in the API console, then hands it to the real sender.
+ * The code is printed first, so you can still log in if the real delivery is slow or fails.
+ * Never use in production: codes must not reach logs. `createOtpSender` enforces this.
+ */
+export class DevConsoleOtpSender implements OtpSender {
+  constructor(private readonly inner: OtpSender) {}
+  async sendCode(phoneE164: string, code: string): Promise<void> {
+    logger.warn({ phone: phoneE164, code }, 'DEV login code (also sent to the real sender)');
+    await this.inner.sendCode(phoneE164, code);
+  }
+}
+
+/**
+ * Picks the sender for this environment. Today only the console sender exists; when the
+ * WhatsApp sender is added it becomes `real`, and in development it is wrapped so the code is
+ * also printed in the console.
+ */
+export const createOtpSender = (nodeEnv: 'development' | 'production' | 'test', real?: OtpSender): OtpSender => {
+  if (!real) return new ConsoleOtpSender();
+  return nodeEnv === 'development' ? new DevConsoleOtpSender(real) : real;
+};
+
 /** Test helper: remembers the last code sent to each number. */
 export class MemoryOtpSender implements OtpSender {
   readonly sent = new Map<string, string>();
