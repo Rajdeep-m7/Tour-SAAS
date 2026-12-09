@@ -12,7 +12,7 @@
 ```bash
 pnpm install
 cp apps/api/.env.example apps/api/.env     # Windows: copy apps\api\.env.example apps\api\.env
-# edit apps/api/.env (set MONGO_URI)
+# edit apps/api/.env: set MONGO_URI and JWT_SECRET (32+ random characters; the .env.example shows a command to make one)
 pnpm dev                                   # api on :8000, web on :3000
 ```
 
@@ -31,6 +31,14 @@ Check it works: open <http://localhost:3000>, then <http://localhost:3000/api/he
 | `pnpm check` | typecheck, lint and test together; run before pushing |
 | `pnpm build` | production builds of api and web |
 | `pnpm format` | Prettier |
+
+## Tests need MongoDB
+
+The API tests run against a real MongoDB at `mongodb://127.0.0.1:27017/toursaas_test`. They create and **drop only that database**, and refuse to run if `MONGO_URI` points anywhere else. Without a local MongoDB, the API tests fail.
+
+## Logging in during development
+
+Login codes are delivered by WhatsApp in production. In development the `console` sender prints the code in the API log; it is refused in production.
 
 ## Settings
 

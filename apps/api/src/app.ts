@@ -1,4 +1,4 @@
-import express, { type ErrorRequestHandler, type Express } from 'express';
+import express, { type Express } from 'express';
 import { randomUUID } from 'node:crypto';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
@@ -8,6 +8,9 @@ import type { HealthResponse } from '@toursaas/contracts';
 import type { Env } from '@/config/env';
 import { isDbConnected } from '@/config/db';
 import { logger } from '@/shared/logger';
+import { errorHandler } from '@/shared/errors';
+import { authRouter } from '@/modules/auth/auth.routes';
+import { teamRouter } from '@/modules/team/team.routes';
 
 /**
  * Builds the Express app. Kept separate from server.ts so tests can call it without
@@ -26,7 +29,13 @@ export const createApp = (env: Pick<Env, 'NODE_ENV' | 'WEB_ORIGIN'>): Express =>
     pinoHttp({
       logger,
       genReqId: (req, res) => {
-        const id = (req.headers['x-request-id'] as string | undefined) ?? randomUUID();
+        // Accept a caller's id only if it is one short, plain token; otherwise make our own.
+        // Stops log forging and header injection through a crafted x-request-id.
+        const incoming = req.headers['x-request-id'];
+        const id =
+          typeof incoming === 'string' && /^[A-Za-z0-9._-]{8,64}$/.test(incoming)
+            ? incoming
+            : randomUUID();
         res.setHeader('x-request-id', id);
         return id;
       },
@@ -44,18 +53,13 @@ export const createApp = (env: Pick<Env, 'NODE_ENV' | 'WEB_ORIGIN'>): Express =>
     res.status(200).json(body);
   });
 
+  app.use('/api/auth', authRouter);
+  app.use('/api/team', teamRouter);
+
   app.use((_req, res) => {
     res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Not found' } });
   });
 
-  // One place for errors: clients get a generic message and a request id, never internals.
-  const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
-    req.log.error({ err }, 'Unhandled error');
-    res.status(500).json({
-      success: false,
-      error: { code: 'INTERNAL_ERROR', message: 'Something went wrong', request_id: req.id },
-    });
-  };
   app.use(errorHandler);
 
   return app;

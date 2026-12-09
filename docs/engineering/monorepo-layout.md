@@ -32,8 +32,31 @@ docs/           this folder
 - **Every tenant record carries `org_id`, taken from the session, never from the request.**
   See [../architecture/tenant-isolation.md](../architecture/tenant-isolation.md).
 
-## Planned module shape (api)
+## Module shape (api)
 
-Each product area becomes a folder under `apps/api/src/modules/<name>/`, for example
-`itineraries` or `bookings`, holding its model, routes, service and tests. Add this when the
-first module is built and record the final shape here.
+Each product area is a folder under `apps/api/src/modules/<name>/` holding its model, service, routes and middleware. Built so far:
+
+| Module | What it holds |
+|---|---|
+| `organizations` | The agency (the tenant itself, no `org_id`) |
+| `users` | A person by mobile number; global, one person can join several agencies |
+| `memberships` | Person + agency + role; tenant-scoped |
+| `auth` | WhatsApp-code login, signup, choose-agency, sessions (httpOnly cookie), `authenticate`, `requirePermission` |
+| `team` | Lists the people in the current agency |
+
+Roles and the permission matrix live in `packages/contracts/src/roles.ts` and are enforced by the api.
+
+## Tenant scoping (the rule everything rests on)
+
+- `shared/tenant/plugin.ts` is a Mongoose plugin. Add it to every agency model: `schema.plugin(tenantPlugin)`.
+- It adds a required, immutable `org_id` and forces every query, update, delete and aggregation to the current agency, **overriding any `org_id` the caller passes**. With no agency set, the query throws instead of running.
+- `authenticate` sets the agency from the signed session (`runWithTenant`). It is never read from the request body, URL or headers.
+- A deliberate cross-agency read (login looks up memberships before an agency is chosen) must say so: `.setOptions({ skipTenant: true })`.
+- **Mongoose queries are lazy.** Inside a tenant scope, await them there. Use `withTenant(orgId, () => Model.find())`, not `runWithTenant(orgId, () => Model.find())`, or the query runs outside the scope and is refused.
+- Not covered by the hooks, so do not use on tenant models: `estimatedDocumentCount`, `bulkWrite`, `collection.*`.
+- Numbers (`IT-00042`) come from `nextCode()`, one atomic counter per agency.
+
+## Limits of the current setup
+
+- No transactions: a standalone MongoDB has none, so signup undoes itself by hand if a step fails. Move to a replica set before bookings and payments.
+- Login rate limits are in memory (per process). Use a shared store before running several API instances.
