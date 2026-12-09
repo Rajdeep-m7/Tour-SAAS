@@ -26,10 +26,11 @@ Check it works: open <http://localhost:3000>, then <http://localhost:3000/api/he
 | `pnpm dev` | api and web together |
 | `pnpm dev:api` / `pnpm dev:web` | one at a time |
 | `pnpm typecheck` | TypeScript across the workspace |
-| `pnpm lint` | ESLint |
+| `pnpm lint` | ESLint, plus the architecture rules (module layers, tiers, no cycles) |
 | `pnpm test` | Vitest |
 | `pnpm check` | typecheck, lint and test together; run before pushing |
 | `pnpm build` | production builds of api and web |
+| `pnpm smoke` | builds the API, starts the built server and checks it answers (catches a bundle that builds but cannot start) |
 | `pnpm format` | Prettier |
 
 ## Tests need MongoDB

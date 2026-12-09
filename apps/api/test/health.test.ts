@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { healthResponseSchema } from '@toursaas/contracts';
 import { createApp } from '@/app';
 
-const app = createApp({ NODE_ENV: 'test', WEB_ORIGIN: 'http://localhost:3000' });
+const app = createApp();
 
 describe('GET /api/health', () => {
   it('returns ok and matches the shared contract', async () => {

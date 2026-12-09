@@ -13,7 +13,7 @@ If two docs disagree, the table in [architecture/overview.md](architecture/overv
 | You want to | Read |
 |---|---|
 | Run the project | [setup-development.md](setup-development.md) |
-| Know how the code is laid out | [engineering/monorepo-layout.md](engineering/monorepo-layout.md) |
+| Know how the code is laid out | [engineering/monorepo-layout.md](engineering/monorepo-layout.md), and why: [adr/0001-modular-monolith-layers-and-tiers.md](adr/0001-modular-monolith-layers-and-tiers.md) |
 | Understand the product | [product/feature-requirements.md](product/feature-requirements.md), then [product/user-workflows.md](product/user-workflows.md) |
 | Know what to build and in what order | [planning/build-plan.md](planning/build-plan.md) |
 

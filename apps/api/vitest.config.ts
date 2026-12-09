@@ -7,7 +7,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['test/**/*.test.ts'],
+    include: ['test/**/*.test.ts', 'src/**/*.test.ts'],
     // Tests use a throwaway database; test/setup.ts refuses to touch any other name.
     env: {
       NODE_ENV: 'test',

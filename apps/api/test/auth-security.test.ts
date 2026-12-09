@@ -1,18 +1,17 @@
 import request from 'supertest';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '@/app';
-import { MemoryOtpSender, setOtpSender } from '@/modules/auth/otp-sender';
-import { Otp } from '@/modules/auth/otp.model';
-import { signSession, signTicket } from '@/modules/auth/tokens';
-import { Membership } from '@/modules/memberships/membership.model';
-import { Organization } from '@/modules/organizations/organization.model';
-import { User } from '@/modules/users/user.model';
+import { MemoryOtpSender } from '@/modules/identity/application/testing/fakes';
+import { OtpModel as Otp } from '@/modules/identity/infrastructure/otp.schema';
+import { signSession, signTicket } from './helpers';
+import { MembershipModel as Membership } from '@/modules/identity/infrastructure/membership.schema';
+import { OrganizationModel as Organization } from '@/modules/organizations/infrastructure/organization.schema';
+import { UserModel as User } from '@/modules/identity/infrastructure/user.schema';
 import { withTenant } from '@/shared/tenant/context';
 
-const app = createApp({ NODE_ENV: 'test', WEB_ORIGIN: 'http://localhost:3000' });
 const sender = new MemoryOtpSender();
+const app = createApp({ otpSender: sender });
 
-beforeAll(() => setOtpSender(sender));
 beforeEach(async () => {
   sender.sent.clear();
   await Promise.all([

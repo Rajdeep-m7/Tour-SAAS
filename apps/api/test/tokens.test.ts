@@ -1,6 +1,6 @@
 import { SignJWT } from 'jose';
 import { describe, expect, it } from 'vitest';
-import { signSession, signTicket, verifySession, verifyTicket } from '@/modules/auth/tokens';
+import { signSession, signTicket, verifySession, verifyTicket } from './helpers';
 
 const secret = new TextEncoder().encode(process.env.JWT_SECRET!);
 const forge = (claims: Record<string, unknown>, opts: { key?: Uint8Array; exp?: string | number; iss?: string } = {}) =>

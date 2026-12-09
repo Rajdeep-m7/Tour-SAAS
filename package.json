@@ -16,7 +16,8 @@
     "typecheck": "turbo run typecheck",
     "check": "turbo run typecheck lint test",
     "format": "prettier --write \"**/*.{ts,tsx,js,cjs,mjs,json,md}\"",
-    "format:check": "prettier --check \"**/*.{ts,tsx,js,cjs,mjs,json,md}\""
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,cjs,mjs,json,md}\"",
+    "smoke": "pnpm --filter @toursaas/api smoke"
   },
   "devDependencies": {
     "@toursaas/config": "workspace:*",

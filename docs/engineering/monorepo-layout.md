@@ -26,7 +26,7 @@ docs/           this folder
 - **Workspace packages ship TypeScript source, not a build.** Next compiles them
   (`transpilePackages`); the API bundles them with esbuild.
 - **`app.ts` never opens a port or a database connection.** `server.ts` does. Tests call
-  `createApp()` directly.
+  `createApp({ otpSender })` directly, passing fakes for outside services.
 - **Settings are read once**, in `config/env.ts`, and passed in. No `process.env` elsewhere.
 - **Errors:** clients get a generic message and a request id. Details go to the log only.
 - **Every tenant record carries `org_id`, taken from the session, never from the request.**
@@ -34,25 +34,50 @@ docs/           this folder
 
 ## Module shape (api)
 
-Each product area is a folder under `apps/api/src/modules/<name>/` holding its model, service, routes and middleware. Built so far:
+Each product area is a layered module. The reasoning and the rules are in [../adr/0001-modular-monolith-layers-and-tiers.md](../adr/0001-modular-monolith-layers-and-tiers.md).
 
-| Module | What it holds |
-|---|---|
-| `organizations` | The agency (the tenant itself, no `org_id`) |
-| `users` | A person by mobile number; global, one person can join several agencies |
-| `memberships` | Person + agency + role; tenant-scoped |
-| `auth` | WhatsApp-code login, signup, choose-agency, sessions (httpOnly cookie), `authenticate`, `requirePermission` |
-| `team` | Lists the people in the current agency |
+```
+apps/api/src/
+  app.ts  server.ts          create the app / listen
+  container.ts  routes.ts    composition root: build every module, mount every router
+  config/                    env (validated at startup), database connection
+  shared/                    errors, http (middleware), logging, tenant plugin
+  modules/<name>/
+    domain/  application/  infrastructure/  interface/
+    <name>.container.ts      wiring
+    <name>.public.ts         the only file other modules may import
+```
+
+Built so far:
+
+| Module | Tier | What it holds |
+|---|---|---|
+| `health` | 0 | `/api/health` |
+| `organizations` | 0 | The agency (the tenant itself, no `org_id`) |
+| `identity` | 1 | People by mobile number, memberships, WhatsApp-code login, signup, sessions, `authenticate` |
+| `team` | 2 | Lists the people in the current agency |
 
 Roles and the permission matrix live in `packages/contracts/src/roles.ts` and are enforced by the api.
+
+### Adding a module
+
+1. Create `modules/<name>/` with the four layer folders.
+2. Put the module in a tier in `apps/api/.dependency-cruiser.cjs` (`MODULE_TIERS`), on purpose.
+3. Write entities and **ports** in `domain/`; use cases in `application/usecases/` (constructor takes ports); in-memory fakes in `application/testing/`.
+4. Mongoose schemas and adapters in `infrastructure/`. Agency data: `schema.plugin(tenantPlugin)`.
+5. Controller and router in `interface/`. Validate bodies with a zod schema from `@toursaas/contracts` via `parse()`; guard routes with `requirePermission`.
+6. `<name>.public.ts` (keep it small) and `<name>.container.ts`.
+7. Register the container in `src/container.ts` and the router in `src/routes.ts`.
+8. Test use cases with fakes (`*.test.ts` next to the code) and the HTTP surface in `apps/api/test/`.
+9. Run `pnpm lint`. If you add a rule, prove it fires (see the ADR).
 
 ## Tenant scoping (the rule everything rests on)
 
 - `shared/tenant/plugin.ts` is a Mongoose plugin. Add it to every agency model: `schema.plugin(tenantPlugin)`.
 - It adds a required, immutable `org_id` and forces every query, update, delete and aggregation to the current agency, **overriding any `org_id` the caller passes**. With no agency set, the query throws instead of running.
-- `authenticate` sets the agency from the signed session (`runWithTenant`). It is never read from the request body, URL or headers.
+- `authenticate` (shared/http) sets the agency from the signed session (`runWithTenant`). It is never read from the request body, URL or headers.
 - A deliberate cross-agency read (login looks up memberships before an agency is chosen) must say so: `.setOptions({ skipTenant: true })`.
-- **Mongoose queries are lazy.** Inside a tenant scope, await them there. Use `withTenant(orgId, () => Model.find())`, not `runWithTenant(orgId, () => Model.find())`, or the query runs outside the scope and is refused.
+- **Mongoose queries are lazy.** Inside a tenant scope, await them there. Use `withTenant(orgId, () => Model.find())` (in an adapter), not `runWithTenant(orgId, () => Model.find())`, or the query runs outside the scope and is refused.
 - Not covered by the hooks, so do not use on tenant models: `estimatedDocumentCount`, `bulkWrite`, `collection.*`.
 - Numbers (`IT-00042`) come from `nextCode()`, one atomic counter per agency.
 

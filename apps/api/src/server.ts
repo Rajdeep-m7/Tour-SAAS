@@ -1,14 +1,12 @@
 import { env } from '@/config/env';
 import { connectDb, disconnectDb } from '@/config/db';
-import { logger } from '@/shared/logger';
+import { logger } from '@/shared/logging/logger';
 import { createApp } from '@/app';
-import { createOtpSender, setOtpSender } from '@/modules/auth/otp-sender';
 
 const start = async (): Promise<void> => {
   await connectDb(env.MONGO_URI);
-  setOtpSender(createOtpSender(env.NODE_ENV));
 
-  const app = createApp(env);
+  const app = createApp();
   const server = app.listen(env.PORT, () => {
     logger.info(`API listening on port ${env.PORT}`);
   });

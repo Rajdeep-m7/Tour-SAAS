@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { logger } from '@/shared/logger';
+import { logger } from '@/shared/logging/logger';
+import { MemoryOtpSender } from '@/modules/identity/application/testing/fakes';
 import {
   ConsoleOtpSender,
   DevConsoleOtpSender,
-  MemoryOtpSender,
   createOtpSender,
-} from '@/modules/auth/otp-sender';
+} from '@/modules/identity/infrastructure/otpSenders.adapter';
 
 describe('createOtpSender', () => {
   it('in development, prints the code AND sends it through the real sender', async () => {

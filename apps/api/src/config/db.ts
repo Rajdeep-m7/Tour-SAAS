@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { logger } from '@/shared/logger';
+import { logger } from '@/shared/logging/logger';
 
 export const isDbConnected = (): boolean => mongoose.connection.readyState === 1;
 

@@ -4,6 +4,7 @@ Newest first. Each entry says what was decided, and what it replaced.
 
 | Date | Decision | Replaced | Detail |
 |---|---|---|---|
+| 2026-12-09 | API follows the VastuKitchenCRM structure: modules with domain / application / infrastructure / interface layers, a container and a public contract each, module tiers enforced by dependency-cruiser | Flat folders (auth, team) | [adr/0001-modular-monolith-layers-and-tiers.md](adr/0001-modular-monolith-layers-and-tiers.md) |
 | 2026-12-09 | Phase 1 built: tenant plugin, organizations/users/memberships, WhatsApp-code login (console sender in dev), roles, team list. 31 tests against a real MongoDB | n/a | [engineering/monorepo-layout.md](engineering/monorepo-layout.md) |
 | 2026-12-09 | Product name is **Reboot Tour** for now (will change) | Unnamed | [architecture/overview.md](architecture/overview.md) |
 | 2026-12-09 | Prices: Free ₹0, Individual ₹500 per month, Enterprise custom | Free, Agency (quarterly), Enterprise | [product/subscription-and-pricing.md](product/subscription-and-pricing.md) |
