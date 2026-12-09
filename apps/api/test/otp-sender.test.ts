@@ -48,7 +48,12 @@ describe('createOtpSender', () => {
     info.mockRestore();
   });
 
-  it('with no real sender yet, falls back to the console sender', () => {
+  it('with no real sender, falls back to the console sender in development and test only', () => {
     expect(createOtpSender('development')).toBeInstanceOf(ConsoleOtpSender);
+    expect(createOtpSender('test')).toBeInstanceOf(ConsoleOtpSender);
+  });
+
+  it('with no real sender in production, refuses instead of logging codes', () => {
+    expect(() => createOtpSender('production')).toThrow(/refusing to start in production/);
   });
 });

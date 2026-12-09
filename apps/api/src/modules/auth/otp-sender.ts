@@ -31,8 +31,11 @@ export class DevConsoleOtpSender implements OtpSender {
  * also printed in the console.
  */
 export const createOtpSender = (nodeEnv: 'development' | 'production' | 'test', real?: OtpSender): OtpSender => {
-  if (!real) return new ConsoleOtpSender();
-  return nodeEnv === 'development' ? new DevConsoleOtpSender(real) : real;
+  if (real) return nodeEnv === 'development' ? new DevConsoleOtpSender(real) : real;
+  // No real sender: only development and tests may fall back to printing codes. Fail closed
+  // elsewhere, so a missing sender can never silently start logging codes in production.
+  if (nodeEnv === 'production') throw new Error('No real OTP sender is configured; refusing to start in production');
+  return new ConsoleOtpSender();
 };
 
 /** Test helper: remembers the last code sent to each number. */
