@@ -24,7 +24,13 @@ export const createApp = (env: Pick<Env, 'NODE_ENV' | 'WEB_ORIGIN'>): Express =>
   if (process.env.TRUST_PROXY_HOPS) app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS));
 
   app.use(helmet());
-  app.use(cors({ origin: env.WEB_ORIGIN, credentials: true }));
+  // Exact-match allow-list. Other origins get no CORS headers at all (not just a mismatched one).
+  app.use(
+    cors({
+      origin: (origin, callback) => callback(null, !origin || origin === env.WEB_ORIGIN),
+      credentials: true,
+    }),
+  );
   app.use(
     pinoHttp({
       logger,
