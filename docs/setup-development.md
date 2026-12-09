@@ -1,0 +1,44 @@
+# Setting up for development
+
+## You need
+
+- Node 20 or newer (22 is fine)
+- pnpm 11 (`npm i -g pnpm`)
+- MongoDB running locally, or a connection string. The API starts without one and reports the
+  database as `disconnected` on `/api/health`.
+
+## First run
+
+```bash
+pnpm install
+cp apps/api/.env.example apps/api/.env     # Windows: copy apps\api\.env.example apps\api\.env
+# edit apps/api/.env (set MONGO_URI)
+pnpm dev                                   # api on :8000, web on :3000
+```
+
+Check it works: open <http://localhost:3000>, then <http://localhost:3000/api/health>
+(the web app forwards `/api/*` to the API).
+
+## Everyday commands
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | api and web together |
+| `pnpm dev:api` / `pnpm dev:web` | one at a time |
+| `pnpm typecheck` | TypeScript across the workspace |
+| `pnpm lint` | ESLint |
+| `pnpm test` | Vitest |
+| `pnpm check` | typecheck, lint and test together; run before pushing |
+| `pnpm build` | production builds of api and web |
+| `pnpm format` | Prettier |
+
+## Settings
+
+API settings are validated when the server starts; a bad value stops it with a clear message.
+See [`apps/api/.env.example`](../apps/api/.env.example) for every setting. Never commit `.env`.
+
+## Windows note
+
+Next.js "standalone" output needs symlinks, which Windows blocks without admin or Developer
+Mode, so it is switched off on Windows in `apps/web/next.config.ts`. Linux and Docker builds
+use it.

@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reboot Tour: end-to-end flow</title>
+<style>
+:root{
+  --b50:#EFF8FF;--b100:#DBEFFE;--b200:#BFE3FD;--b500:#2F98EC;--b600:#1A7BD0;--b700:#0F62AB;--b800:#0F4F88;--b900:#123F6B;
+  --ink:#0f172a;--mut:#475569;--line:#e2e8f0;--bg:#f8fafc;--ok:#15803d;--okbg:#dcfce7;--warn:#a16207;--warnbg:#fef9c3;--later:#6d28d9;--laterbg:#ede9fe;
+  --r:12px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:74px}
+body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--b700)}
+header.top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line)}
+.bar{max-width:1180px;margin:0 auto;padding:10px 20px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.brand{font-weight:800;color:var(--b700);letter-spacing:-.01em}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{padding:6px 11px;border-radius:8px;text-decoration:none;color:var(--mut);font-weight:600;font-size:13.5px}
+nav a:hover{background:var(--b50);color:var(--b800)}
+main{max-width:1180px;margin:0 auto;padding:0 20px 80px}
+.hero{padding:44px 0 18px}
+.hero h1{font-size:34px;line-height:1.15;margin:0 0 10px;letter-spacing:-.02em}
+.hero p{max-width:780px;color:var(--mut);margin:0 0 6px;font-size:16px}
+.pill{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:99px;vertical-align:middle;white-space:nowrap}
+.mvp{background:var(--okbg);color:var(--ok)}
+.plus{background:var(--warnbg);color:var(--warn)}
+.later{background:var(--laterbg);color:var(--later)}
+h2{font-size:25px;margin:54px 0 6px;letter-spacing:-.015em}
+h2 small{font-size:13px;font-weight:600;color:var(--mut);margin-left:8px}
+h3{font-size:17px;margin:26px 0 8px}
+.lead{color:var(--mut);margin:0 0 18px;max-width:820px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.kpi b{display:block;font-size:26px;color:var(--b700);letter-spacing:-.02em}
+.kpi span{color:var(--mut);font-size:13.5px}
+
+/* overview swimlanes */
+.lanes{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:auto}
+.lane{display:grid;grid-template-columns:130px repeat(6,minmax(150px,1fr));border-bottom:1px solid var(--line);min-width:1040px}
+.lane:last-child{border-bottom:0}
+.lane>div{padding:12px 10px;border-right:1px solid var(--line);font-size:13px}
+.lane>div:last-child{border-right:0}
+.lane .who{font-weight:800;background:var(--b50);color:var(--b800)}
+.lane.head>div{font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);background:var(--bg)}
+.step{background:var(--b50);border:1px solid var(--b200);border-radius:8px;padding:7px 8px;font-weight:600;color:var(--b900)}
+.step.t{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
+.step.p{background:#f1f5f9;border-color:#cbd5e1;color:#334155}
+
+/* journey rows */
+.journey{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;counter-reset:s}
+.st{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;position:relative}
+.st:before{counter-increment:s;content:counter(s);position:absolute;top:-10px;left:12px;background:var(--b700);color:#fff;width:22px;height:22px;border-radius:50%;font-size:12px;font-weight:800;display:grid;place-items:center}
+.st h4{margin:4px 0 4px;font-size:15px}
+.st p{margin:0;color:var(--mut);font-size:13.5px}
+.st .sel{margin-top:8px;font-size:12.5px;color:var(--b900);background:var(--b50);border-radius:8px;padding:6px 8px}
+.st .sel b{font-weight:800}
+
+/* mockups */
+.screens{display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:18px;margin-top:14px}
+.scr{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.scr>header{padding:9px 14px;background:var(--b900);color:#fff;font-size:12.5px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.scr>header b{font-size:13px}
+.scr .body{padding:14px;flex:1;font-size:13px}
+.scr footer{padding:10px 14px;background:var(--bg);border-top:1px solid var(--line);font-size:12.5px;color:var(--mut)}
+.f{margin-bottom:10px}
+.f label{display:block;font-size:11.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+.in{border:1px solid #cbd5e1;border-radius:8px;padding:7px 10px;background:#fff;color:#334155;min-height:34px}
+.in.ph{color:#94a3b8}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid #cbd5e1;border-radius:99px;padding:3px 11px;font-size:12.5px;background:#fff;color:#334155}
+.chip.on{background:var(--b700);border-color:var(--b700);color:#fff;font-weight:700}
+.btn{display:inline-block;background:var(--b700);color:#fff;border-radius:8px;padding:8px 14px;font-weight:700;font-size:13px}
+.btn.sec{background:#fff;color:var(--b700);border:1px solid var(--b200)}
+.btn.full{display:block;text-align:center}
+.stepper{display:inline-flex;align-items:center;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden}
+.stepper i{font-style:normal;padding:5px 11px;background:var(--bg);font-weight:800}
+.stepper span{padding:5px 12px;min-width:36px;text-align:center;font-weight:700}
+.opt{border:1px solid var(--line);border-radius:10px;padding:9px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
+.opt.on{border-color:var(--b500);background:var(--b50)}
+.thumb{width:54px;height:40px;border-radius:7px;background:linear-gradient(135deg,var(--b200),#a7d8c4);flex:none}
+.small{font-size:12px;color:var(--mut)}
+.day{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:7px;display:flex;gap:9px;align-items:center}
+.day .thumb{width:44px;height:34px}
+.tag{font-size:11px;background:var(--b100);color:var(--b800);border-radius:6px;padding:1px 7px;font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:13.5px;background:#fff}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--bg);font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.note{border-left:4px solid var(--b500);background:var(--b50);padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0;font-size:14px}
+.rules{margin:0;padding-left:20px}.rules li{margin:5px 0}
+.timeline{display:flex;gap:0;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#fff;flex-wrap:wrap}
+.timeline div{flex:1;min-width:120px;padding:10px;border-right:1px solid var(--line);font-size:13px}
+.timeline div:last-child{border-right:0}
+.timeline b{display:block;color:var(--b700);font-size:18px}
+.states{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.states span.s{background:#fff;border:1px solid var(--line);padding:6px 12px;border-radius:8px;font-weight:600;font-size:13px}
+.arrow{color:#94a3b8}
+@media print{header.top{position:static}.scr,.st,.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="top"><div class="bar">
+  <span class="brand">Reboot Tour</span>
+  <nav>
+    <a href="#overview">Overview</a>
+    <a href="#signup">1 Sign up</a>
+    <a href="#create">2 Create itinerary</a>
+    <a href="#send">3 Send and share</a>
+    <a href="#traveller">4 Traveller</a>
+    <a href="#booking">5 Booking</a>
+    <a href="#leads">6 Leads</a>
+    <a href="#team">7 Team and settings</a>
+    <a href="#admin">8 Platform admin</a>
+    <a href="#plans">Plans</a>
+    <a href="#inventory">All screens</a>
+  </nav>
+</div></header>
+
+<main>
+<section class="hero">
+  <h1>How Reboot Tour works, end to end</h1>
+  <p>Every step and screen, from the point of view of the four people who use it: the <b>platform admin</b> (you), the <b>agency owner</b>, the agency <b>staff</b>, and the <b>traveller</b>. The product name is temporary.</p>
+  <p>Design rule: <b>one main button per screen, smart defaults, nothing to set up before the first itinerary.</b></p>
+  <p style="margin-top:12px"><span class="pill mvp">MVP</span> in the first launch &nbsp; <span class="pill plus">MVP, Individual plan</span> in the first launch but paid plan only &nbsp; <span class="pill later">Later</span> after launch</p>
+</section>
+
+<div class="grid g4" style="margin-top:8px">
+  <div class="card kpi"><b>3 min</b><span>Target: new agency, from mobile number to first itinerary sent</span></div>
+  <div class="card kpi"><b>1 min</b><span>Target: repeat user, using a ready itinerary</span></div>
+  <div class="card kpi"><b>3 screens</b><span>To create: Trip, Pick, Finish</span></div>
+  <div class="card kpi"><b>0</b><span>Setup steps before the first itinerary. No wizard, no email, no password</span></div>
+</div>
+<p class="small">The 3 min and 1 min figures are targets to test with real agency staff, not measured results.</p>
+
+<!-- OVERVIEW -->
+<h2 id="overview">Overview: who does what</h2>
+<p class="lead">One line per person across the whole life of an itinerary. Each column is a stage; read left to right.</p>
+<div class="lanes">
+  <div class="lane head"><div>Who</div><div>Join</div><div>Create</div><div>Send</div><div>Decide</div><div>Book and collect</div><div>Run the business</div></div>
+  <div class="lane">
+    <div class="who">Agency owner</div>
+    <div><div class="step">Enter mobile, WhatsApp code, agency name</div></div>
+    <div><div class="step">Trip, Pick, Finish</div></div>
+    <div><div class="step">Press Send</div></div>
+    <div><div class="step">Sees Accepted or Changes asked</div></div>
+    <div><div class="step">Confirm booking, advance, receipt</div></div>
+    <div><div class="step">Team, branding, tax details, plan</div></div>
+  </div>
+  <div class="lane">
+    <div class="who">Agency staff</div>
+    <div><div class="step">Open invite link, WhatsApp code</div></div>
+    <div><div class="step">Same three screens, or copy a past one</div></div>
+    <div><div class="step">Send by WhatsApp or copy link</div></div>
+    <div><div class="step">Follow up on leads</div></div>
+    <div><div class="step">Record payments (if allowed)</div></div>
+    <div><div class="step">Works their assigned leads</div></div>
+  </div>
+  <div class="lane">
+    <div class="who">Traveller</div>
+    <div><div class="step t">Gets a WhatsApp message with a link</div></div>
+    <div><div class="step t">No account needed</div></div>
+    <div><div class="step t">Opens the itinerary page</div></div>
+    <div><div class="step t">Accept or Request changes, code check</div></div>
+    <div><div class="step t">Pays the agency directly, gets receipt</div></div>
+    <div><div class="step t">Saves PDF from the page</div></div>
+  </div>
+  <div class="lane">
+    <div class="who">Platform admin</div>
+    <div><div class="step p">Sees new agency</div></div>
+    <div><div class="step p">Maintains starter itineraries and pictures</div></div>
+    <div><div class="step p">Watches shared WhatsApp health</div></div>
+    <div><div class="step p">Handles abuse reports</div></div>
+    <div><div class="step p">Collects Individual plan payment</div></div>
+    <div><div class="step p">Sets plan, days, limits; suspends</div></div>
+  </div>
+</div>
+
+<!-- SIGNUP -->
+<h2 id="signup">1. Sign up and first login <span class="pill mvp">MVP</span></h2>
+<p class="lead">Agency owner. No password, no email, no wizard. The code arrives on WhatsApp from your login number.</p>
+<div class="journey">
+  <div class="st"><h4>Enter mobile number</h4><p>One field. Country code defaults to India.</p><div class="sel"><b>Selects:</b> nothing. Types 10 digits.</div></div>
+  <div class="st"><h4>Enter the code</h4><p>6 digits by WhatsApp. Resend after 60 seconds. 5 wrong tries lock it.</p><div class="sel"><b>Selects:</b> nothing. Types the code.</div></div>
+  <div class="st"><h4>Agency name</h4><p>Only for new numbers. Existing numbers go straight to Home.</p><div class="sel"><b>Selects:</b> types the agency name.</div></div>
+  <div class="st"><h4>Home</h4><p>Starts on the Free plan. A short checklist (logo, tax details, bank, team) is shown but never blocks anything.</p><div class="sel"><b>Selects:</b> big button "New itinerary".</div></div>
+</div>
+<div class="screens">
+  <div class="scr"><header><b>S1 Mobile number</b><span>Public</span></header><div class="body">
+    <div class="f"><label>Mobile number</label><div class="row"><div class="in" style="width:62px">+91</div><div class="in ph" style="flex:1">98765 43210</div></div></div>
+    <div class="btn full">Send code on WhatsApp</div>
+    <p class="small" style="margin-top:10px">Not on WhatsApp? A voice call or SMS code is the fallback (later).</p></div>
+    <footer>Rate limited. Repeat sign-ups from one number or GSTIN are stopped.</footer></div>
+  <div class="scr"><header><b>S2 Code</b><span>Public</span></header><div class="body">
+    <div class="f"><label>6-digit code</label><div class="row"><div class="in" style="width:34px;text-align:center">4</div><div class="in" style="width:34px;text-align:center">8</div><div class="in" style="width:34px;text-align:center">1</div><div class="in ph" style="width:34px"></div><div class="in ph" style="width:34px"></div><div class="in ph" style="width:34px"></div></div></div>
+    <div class="btn full">Continue</div><p class="small" style="margin-top:10px">Resend in 0:42</p></div>
+    <footer>Code is stored hashed. Wrong 5 times: wait and request a new one.</footer></div>
+  <div class="scr"><header><b>S3 Agency name</b><span>New users only</span></header><div class="body">
+    <div class="f"><label>Agency name</label><div class="in">Himalaya Escapes</div></div>
+    <div class="btn full">Start</div><p class="small" style="margin-top:10px">Logo, tax details and bank are asked later, when first needed.</p></div>
+    <footer>Creates the agency, you as Owner, the Free plan and empty counters in one step.</footer></div>
+  <div class="scr"><header><b>S4 Home</b><span>Owner, staff</span></header><div class="body">
+    <div class="btn full" style="margin-bottom:10px">New itinerary</div>
+    <div class="row" style="margin-bottom:10px"><div class="opt" style="flex:1"><div><b>3</b><div class="small">Pending quotes</div></div></div><div class="opt" style="flex:1"><div><b>2</b><div class="small">Accepted</div></div></div></div>
+    <div class="f"><label>Setup checklist (optional)</label><div class="small">Add logo &middot; Add tax details &middot; Add bank &middot; Invite team</div></div>
+    <div class="f"><label>Recent</label><div class="small">Sikkim, 5 nights, Mr Sharma, Sent</div></div></div>
+    <footer>Free users see only Home, Itineraries, Customers, Settings. More menus appear with the plan.</footer></div>
+</div>
+
+<!-- CREATE -->
+<h2 id="create">2. Create an itinerary: the fast path <span class="pill mvp">MVP</span></h2>
+<p class="lead">Three screens. The user types a place and nights; the app does the rest. A ready itinerary fills every day, picture and hotel, so the user mostly just reviews and types a price.</p>
+<div class="journey">
+  <div class="st"><h4>Trip</h4><p>Customer, place, nights, travellers, date. Or tap the mic and say it (later).</p><div class="sel"><b>Selects:</b> customer (search or new), place, nights, adults, children, start date (optional).</div></div>
+  <div class="st"><h4>Pick</h4><p>Best matches for place and nights, with pictures. Or "Start blank".</p><div class="sel"><b>Selects:</b> one ready itinerary.</div></div>
+  <div class="st"><h4>Finish</h4><p>Edit days, swap pictures, set the price. Autosaves.</p><div class="sel"><b>Selects:</b> hotel category, price (total or per person).</div></div>
+  <div class="st"><h4>Send</h4><p>One button creates the share link and opens the send sheet.</p><div class="sel"><b>Selects:</b> WhatsApp or copy link.</div></div>
+</div>
+<div class="note"><b>Why it is fast:</b> every screen has a default. Hotel category, vehicle and markup remember the last choice. Rooms are worked out from adults. The price can be typed with no rate setup, so a brand-new agency is never blocked.</div>
+<div class="screens">
+  <div class="scr"><header><b>S5 Trip</b><span>Step 1 of 3</span></header><div class="body">
+    <div class="f"><label>Customer</label><div class="in">Search by name or mobile, or add new</div></div>
+    <div class="f"><label>Place</label><div class="in">Sikkim</div></div>
+    <div class="row" style="margin-bottom:10px">
+      <div class="f"><label>Nights</label><div class="stepper"><i>-</i><span>5</span><i>+</i></div></div>
+      <div class="f"><label>Adults</label><div class="stepper"><i>-</i><span>2</span><i>+</i></div></div>
+      <div class="f"><label>Children</label><div class="stepper"><i>-</i><span>1</span><i>+</i></div></div></div>
+    <div class="f"><label>Start date <span style="text-transform:none;font-weight:500">(optional)</span></label><div class="in ph">10 Mar 2027</div></div>
+    <div class="btn full">Show ready trips</div></div>
+    <footer>Rooms are filled in for you (2 adults, 1 room). Required: customer, place, nights, adults.</footer></div>
+  <div class="scr"><header><b>S6 Pick</b><span>Step 2 of 3</span></header><div class="body">
+    <div class="small" style="margin-bottom:8px">Matches for Sikkim, 5 nights</div>
+    <div class="opt on"><div class="thumb"></div><div><b>Gangtok and Pelling</b><div class="small">5N / 6D, 4 stops</div></div></div>
+    <div class="opt"><div class="thumb"></div><div><b>Gangtok, Lachung, Pelling</b><div class="small">5N / 6D, 5 stops</div></div></div>
+    <div class="opt"><div class="thumb"></div><div><b>Start blank</b><div class="small">Add days yourself</div></div></div>
+    <div class="btn full">Use this trip</div></div>
+    <footer>Two sources: your agency's own, and the platform starter library (copied on use, no prices).</footer></div>
+  <div class="scr"><header><b>S7 Finish</b><span>Step 3 of 3</span></header><div class="body">
+    <div class="row" style="margin-bottom:8px"><span class="tag">Autosaved</span><span class="tag">Hotel: 3 Star</span><span class="tag">Vehicle: Innova</span></div>
+    <div class="day"><div class="thumb"></div><div><b>Day 1</b> Arrive Bagdogra, Gangtok<div class="small">Tap to edit text, stay, swap picture</div></div></div>
+    <div class="day"><div class="thumb"></div><div><b>Day 2</b> Gangtok local<div class="small">Tsomgo Lake, Baba Mandir</div></div></div>
+    <div class="day"><div class="thumb"></div><div><b>Day 3</b> To Pelling<div class="small">+ Add day</div></div></div>
+    <div class="f" style="margin-top:8px"><label>Price</label><div class="row"><span class="chip on">Total</span><span class="chip">Per person</span><div class="in" style="flex:1">38,500</div></div></div>
+    <div class="btn full">Preview and send</div></div>
+    <footer>One main button. "Save as template", "Duplicate" and price details are under More.</footer></div>
+  <div class="scr"><header><b>S7b Price details</b><span>Under More</span></header><div class="body">
+    <div class="small" style="margin-bottom:8px">Optional: automatic price from the agency's own rates</div>
+    <div class="f"><label>Hotel category</label><div class="row"><span class="chip">2 Star</span><span class="chip on">3 Star</span><span class="chip">4 Star</span></div></div>
+    <div class="f"><label>Vehicle</label><div class="in">Innova, AC</div></div>
+    <div class="f"><label>Markup</label><div class="in">10%</div></div>
+    <div class="note" style="margin:6px 0">Missing rates are flagged, never silently replaced by a default price.</div></div>
+    <footer>Only agencies who entered hotel and vehicle rates need this. <span class="pill plus">Rates screen: later</span></footer></div>
+</div>
+
+<h3>Faster still</h3>
+<table>
+<tr><th>Shortcut</th><th>What the user does</th><th>Status</th></tr>
+<tr><td>Copy a past itinerary</td><td>Open any itinerary, tap Duplicate, change customer and date. Under a minute.</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>Create from a lead</td><td>Open a lead, tap "New itinerary": customer, place and travellers are already filled.</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>Remembered defaults</td><td>Hotel category, vehicle and markup start at the last values used.</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>Save as template</td><td>Turn any finished itinerary into a ready itinerary for the agency.</td><td><span class="pill plus">Individual plan</span></td></tr>
+<tr><td>Speak once, get a draft</td><td>Tap mic: "Sikkim, 5 nights, two adults one child, 10 March". Fields fill; the user checks them. AI never sets a price or sends anything.</td><td><span class="pill later">Later</span></td></tr>
+</table>
+
+<!-- SEND -->
+<h2 id="send">3. Send and share <span class="pill mvp">MVP</span></h2>
+<p class="lead">Pressing Send freezes a copy of the itinerary, price, terms and agency branding, creates a long random link, and offers WhatsApp or copy.</p>
+<div class="journey">
+  <div class="st"><h4>Preview</h4><p>The page the traveller will see, with the agency's logo and colours.</p><div class="sel"><b>Selects:</b> nothing. Reads it.</div></div>
+  <div class="st"><h4>Send sheet</h4><p>Choose how to deliver.</p><div class="sel"><b>Selects:</b> Send by WhatsApp, or Copy link.</div></div>
+  <div class="st"><h4>Delivered</h4><p>Status shows Sent, then Viewed when opened.</p><div class="sel"><b>Selects:</b> nothing.</div></div>
+  <div class="st"><h4>Changes later</h4><p>Editing creates a new version and a new link. The old link says a newer version exists.</p><div class="sel"><b>Selects:</b> "Send updated version".</div></div>
+</div>
+<div class="screens">
+  <div class="scr"><header><b>S8 Send</b><span>Owner, staff</span></header><div class="body">
+    <div class="f"><label>To</label><div class="in">Mr Sharma, +91 98xxx xxxxx</div></div>
+    <div class="f"><label>Link expires</label><div class="row"><span class="chip">7 days</span><span class="chip on">15 days</span><span class="chip">30 days</span></div></div>
+    <div class="btn full" style="margin-bottom:8px">Send by WhatsApp</div>
+    <div class="btn sec full">Copy link</div></div>
+    <footer>Message comes from the shared number and names the agency. Link, not an attached file. Free: 20 messages a month; Copy link is always free.</footer></div>
+  <div class="scr"><header><b>Limit reached</b><span>If any</span></header><div class="body">
+    <div class="note" style="margin:0 0 10px">Shared WhatsApp messages used: 20 of 20 this month.</div>
+    <div class="btn full" style="margin-bottom:8px">Copy link and send it yourself</div>
+    <div class="btn sec full">See plans</div></div>
+    <footer>Sending stops, nothing else does. A warning shows at 80%.</footer></div>
+</div>
+
+<!-- TRAVELLER -->
+<h2 id="traveller">4. The traveller's view <span class="pill mvp">MVP</span></h2>
+<p class="lead">No app, no account. A web page that works on a phone opened from WhatsApp.</p>
+<div class="journey">
+  <div class="st"><h4>Open the link</h4><p>Agency logo, cover picture, days with pictures, inclusions, price and terms.</p><div class="sel"><b>Selects:</b> scrolls. Taps Call or WhatsApp the agency.</div></div>
+  <div class="st"><h4>Choose an option</h4><p>If the agency gave several hotel categories, shows each with its price.</p><div class="sel"><b>Selects:</b> one option.</div></div>
+  <div class="st"><h4>Accept or ask for changes</h4><p>A code to the traveller's own mobile confirms who is answering.</p><div class="sel"><b>Selects:</b> Accept, or Request changes with a note.</div></div>
+  <div class="st"><h4>Done</h4><p>Confirmation screen. The agency is told. Accept is not a booking until the agency confirms.</p><div class="sel"><b>Selects:</b> Download PDF (browser Save as PDF).</div></div>
+</div>
+<div class="screens">
+  <div class="scr"><header><b>T1 Itinerary page</b><span>/p/token</span></header><div class="body">
+    <div class="thumb" style="width:100%;height:90px;margin-bottom:8px"></div>
+    <b>Sikkim, 5 nights</b><div class="small">Himalaya Escapes, 10 Mar 2027, 2 adults 1 child</div>
+    <div class="day" style="margin-top:8px"><div class="thumb"></div><div><b>Day 1</b> Gangtok</div></div>
+    <div class="day"><div class="thumb"></div><div><b>Day 2</b> Local sightseeing</div></div>
+    <div class="opt on"><div><b>3 Star</b> Rs 38,500</div></div>
+    <div class="row"><div class="btn" style="flex:1;text-align:center">Accept</div><div class="btn sec" style="flex:1;text-align:center">Request changes</div></div></div>
+    <footer>Also: Download PDF, Call, WhatsApp, "Report this". Page says "Confirm with the agency before paying."</footer></div>
+  <div class="scr"><header><b>T2 Confirm it is you</b><span>OTP</span></header><div class="body">
+    <div class="f"><label>Mobile number</label><div class="in">+91 98xxx xxxxx</div></div>
+    <div class="f"><label>Code</label><div class="in ph">6 digits</div></div>
+    <div class="btn full">Confirm</div></div>
+    <footer>Stops someone else accepting for the traveller. Verbal approval: staff record it with a note.</footer></div>
+  <div class="scr"><header><b>T3 Thank you</b><span>End</span></header><div class="body">
+    <p style="margin:0 0 10px"><b>Thanks. Himalaya Escapes will contact you to confirm.</b></p>
+    <div class="btn sec full">Download PDF</div></div>
+    <footer>Expired link shows "Ask the agency for a new link". A superseded link shows a link to the newer version.</footer></div>
+</div>
+
+<!-- BOOKING -->
+<h2 id="booking">5. Booking and payments <span class="pill plus">MVP, Individual plan</span></h2>
+<p class="lead">After the traveller accepts, the agency confirms the booking and records money paid to it directly. Free agencies track bookings outside the app. The platform does not hold traveller money.</p>
+<div class="journey">
+  <div class="st"><h4>Accepted</h4><p>Agency sees "Accepted" on the itinerary.</p><div class="sel"><b>Selects:</b> "Confirm booking".</div></div>
+  <div class="st"><h4>Confirm booking</h4><p>Option, travellers, advance amount, payment method.</p><div class="sel"><b>Selects:</b> option, advance (0 up to total), method.</div></div>
+  <div class="st"><h4>Record payments</h4><p>Each payment gets a receipt number. Balance updates. A payment can never exceed the total.</p><div class="sel"><b>Selects:</b> amount, method (cash, UPI, bank, card), date.</div></div>
+  <div class="st"><h4>Invoice</h4><p>Tax invoice from the agency's own tax details: GSTIN, state, rate and prefix are all settings, nothing fixed.</p><div class="sel"><b>Selects:</b> invoice type and tax rate as set by the agency.</div></div>
+</div>
+<div class="screens">
+  <div class="scr"><header><b>S13 Confirm booking</b><span>Owner, staff</span></header><div class="body">
+    <div class="f"><label>Option</label><div class="in">3 Star, Rs 38,500</div></div>
+    <div class="f"><label>Advance received</label><div class="in">10,000</div></div>
+    <div class="f"><label>Method</label><div class="row"><span class="chip">Cash</span><span class="chip on">UPI</span><span class="chip">Bank</span><span class="chip">Card</span></div></div>
+    <div class="btn full">Confirm booking</div></div>
+    <footer>One live booking per itinerary. Creates booking, receipt, marks the lead Won.</footer></div>
+  <div class="scr"><header><b>S14 Booking</b><span>Detail</span></header><div class="body">
+    <div class="row" style="justify-content:space-between"><b>BK-00031</b><span class="tag">Confirmed</span></div>
+    <div class="small" style="margin:6px 0">Total 38,500 &middot; Paid 10,000 &middot; Due 28,500</div>
+    <div class="opt"><div>Receipt R-00045 &middot; 10,000 &middot; UPI</div></div>
+    <div class="row"><div class="btn sec">Add payment</div><div class="btn sec">Tax invoice</div></div></div>
+    <footer>Cancel and refund are explicit actions with a reason. Cancelled bookings leave the dues list.</footer></div>
+</div>
+
+<!-- LEADS -->
+<h2 id="leads">6. Leads and customers <span class="pill mvp">MVP</span></h2>
+<p class="lead">Enquiries come in, get an owner, and turn into itineraries in one tap. Every lead has exactly one assignee, so none is invisible.</p>
+<div class="states"><span class="s">New</span><span class="arrow">&rarr;</span><span class="s">Contacted</span><span class="arrow">&rarr;</span><span class="s">Quoted</span><span class="arrow">&rarr;</span><span class="s">Won</span><span class="arrow">or</span><span class="s">Lost</span></div>
+<table style="margin-top:14px">
+<tr><th>Way a lead arrives</th><th>What happens</th><th>Status</th></tr>
+<tr><td>Added by hand</td><td>Name, mobile, place, travellers, date. Existing mobile finds the existing customer.</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>CSV import</td><td>Pick file, match columns, review duplicates, import.</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>Website form</td><td>Agency pastes a snippet on its site. Leads arrive assigned.</td><td><span class="pill plus">Individual plan</span></td></tr>
+<tr><td>Facebook, Instagram, WhatsApp</td><td>Connected per agency. Needs Meta approval.</td><td><span class="pill later">Later</span></td></tr>
+</table>
+<div class="screens">
+  <div class="scr"><header><b>S12 Leads</b><span>Owner, staff</span></header><div class="body">
+    <div class="row" style="margin-bottom:8px"><span class="chip on">New 4</span><span class="chip">Contacted 6</span><span class="chip">Quoted 3</span><span class="chip">Won</span></div>
+    <div class="opt"><div><b>Anita Roy</b><div class="small">Darjeeling, 4 nights, 2 adults &middot; Today</div></div></div>
+    <div class="opt"><div><b>Mr Sharma</b><div class="small">Sikkim, 5 nights &middot; Follow up tomorrow</div></div></div>
+    <div class="btn full">New itinerary from this lead</div></div>
+    <footer>Staff see their own leads; owners see all. Unassigned leads go to a queue the owner sees.</footer></div>
+  <div class="scr"><header><b>S11 Customer</b><span>Detail</span></header><div class="body">
+    <b>Mr Sharma</b><div class="small">+91 98xxx xxxxx &middot; Kolkata</div>
+    <div class="f" style="margin-top:8px"><label>History</label><div class="small">Itinerary IT-0102 Sent &middot; Booking BK-0031 Confirmed &middot; 10,000 paid</div></div>
+    <div class="f"><label>Notes</label><div class="in ph">Add a note</div></div>
+    <div class="btn full">New itinerary</div></div>
+    <footer>One customer per mobile number. Marketing messages need recorded consent.</footer></div>
+</div>
+
+<!-- TEAM -->
+<h2 id="team">7. Team and settings <span class="pill mvp">MVP</span></h2>
+<p class="lead">Owner only, unless the owner gives a role this access. Each item is asked when first needed, never as a blocking wizard.</p>
+<div class="grid g3">
+  <div class="card"><h3 style="margin-top:0">Invite a team member</h3>
+    <ol class="rules"><li>Settings, Team, Invite.</li><li>Type the person's mobile number.</li><li>Choose a role: Admin, Sales, Operations or Accounts.</li><li>They get a WhatsApp link, enter a code, and are in.</li></ol>
+    <p class="small">Free: 1 member. Individual: 10. Pending invites count toward the limit.</p></div>
+  <div class="card"><h3 style="margin-top:0">Branding and documents</h3>
+    <ol class="rules"><li>Upload logo (paid plans).</li><li>Pick brand colours.</li><li>Write terms and inclusions once.</li><li>All itinerary pages use them.</li></ol>
+    <p class="small">Free shows a small "Powered by Reboot Tour" line.</p></div>
+  <div class="card"><h3 style="margin-top:0">Tax and bank details</h3>
+    <ol class="rules"><li>Legal name, address, GSTIN, state.</li><li>Default tax rate and invoice prefix: the agency's choice.</li><li>Bank details, stored encrypted.</li><li>Asked only when the first invoice is made.</li></ol>
+    <p class="small">Nothing is fixed by the product.</p></div>
+  <div class="card"><h3 style="margin-top:0">WhatsApp</h3>
+    <ol class="rules"><li>Default: send from the shared number. Nothing to set up. <span class="pill mvp">MVP</span></li><li>Optional: connect the agency's own number through WAAgent for the inbox, replies and chatbot. <span class="pill later">Later</span></li><li>On the shared number you pay; on their own number the agency pays.</li></ol></div>
+  <div class="card"><h3 style="margin-top:0">Catalogue (rates)</h3>
+    <ol class="rules"><li>Places, hotels, vehicles and route prices.</li><li>Pick from the starter library or add your own.</li><li>CSV import and copy of sample rates.</li><li>Needed only for automatic pricing.</li></ol>
+    <p class="small"><span class="pill plus">Individual plan</span></p></div>
+  <div class="card"><h3 style="margin-top:0">My plan</h3>
+    <ol class="rules"><li>Shows the plan, end date and usage against each limit.</li><li>Upgrade button sends a request to you in the MVP.</li><li>You set the plan and days by hand after payment.</li></ol></div>
+</div>
+
+<!-- ADMIN -->
+<h2 id="admin">8. Platform admin (you) <span class="pill mvp">MVP</span></h2>
+<p class="lead">A separate site (<code>admin.</code>) with its own login. Agency staff can never open it.</p>
+<div class="journey">
+  <div class="st"><h4>Agencies</h4><p>List and search. Status, plan, usage, last activity.</p><div class="sel"><b>Selects:</b> an agency.</div></div>
+  <div class="st"><h4>Set the plan</h4><p>After you receive Rs 500, set Individual, start date and days. Optional limit overrides.</p><div class="sel"><b>Selects:</b> plan, start, days, limits.</div></div>
+  <div class="st"><h4>Keep content ready</h4><p>Write starter itineraries (your 20 most-sold), manage pictures and their spellings and licences.</p><div class="sel"><b>Selects:</b> publish, hide, tag.</div></div>
+  <div class="st"><h4>Protect the number</h4><p>Watch shared WhatsApp health, usage, abuse reports. Suspend an agency with a reason.</p><div class="sel"><b>Selects:</b> Suspend or reactivate.</div></div>
+</div>
+<div class="screens">
+  <div class="scr"><header><b>P1 Agencies</b><span>Admin only</span></header><div class="body">
+    <div class="in ph" style="margin-bottom:8px">Search agency or mobile</div>
+    <div class="opt"><div><b>Himalaya Escapes</b><div class="small">Free &middot; 4 itineraries &middot; active today</div></div></div>
+    <div class="opt"><div><b>Blue Route Tours</b><div class="small">Individual &middot; ends 8 Jan &middot; 31 itineraries</div></div></div></div>
+    <footer>Suspended agencies can do nothing except contact support. Data is never deleted because a plan ended.</footer></div>
+  <div class="scr"><header><b>P2 Agency detail</b><span>Admin only</span></header><div class="body">
+    <div class="f"><label>Plan</label><div class="row"><span class="chip">Free</span><span class="chip on">Individual</span><span class="chip">Enterprise</span></div></div>
+    <div class="f"><label>Start and days</label><div class="in">9 Dec 2026, 30 days</div></div>
+    <div class="f"><label>Overrides</label><div class="in ph">Members, itineraries, messages (optional)</div></div>
+    <div class="btn full">Save (with a note)</div></div>
+    <footer>Every change is logged: who, when, old and new value.</footer></div>
+</div>
+
+<!-- PLANS -->
+<h2 id="plans">Plans and what changes between them</h2>
+<table>
+<tr><th></th><th>Free</th><th>Individual</th><th>Enterprise</th></tr>
+<tr><th>Price</th><td>Rs 0</td><td>Rs 500 per month</td><td>Custom</td></tr>
+<tr><th>Payment in the MVP</th><td>None</td><td>Collected by you; you set plan and dates by hand</td><td>Invoiced by you</td></tr>
+<tr><th>New itineraries per month</th><td>5 (suggested)</td><td>100 (suggested)</td><td>Custom</td></tr>
+<tr><th>Team members</th><td>1</td><td>10</td><td>Custom</td></tr>
+<tr><th>Create, share link, PDF from browser</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><th>Pictures</th><td>Library only</td><td>Library and own uploads</td><td>Same</td></tr>
+<tr><th>Save own templates</th><td>No</td><td>Yes</td><td>Yes</td></tr>
+<tr><th>Bookings, payments, tax invoices</th><td>No</td><td>Yes</td><td>Yes</td></tr>
+<tr><th>WhatsApp sending</th><td>Shared number, 20 messages (suggested)</td><td>Shared number, 500 messages (suggested), included in the price</td><td>Custom</td></tr>
+<tr><th>Own WhatsApp number (WAAgent), inbox, chatbot</th><td>No</td><td>Yes, agency pays its own charges <span class="pill later">Later</span></td><td>Yes <span class="pill later">Later</span></td></tr>
+<tr><th>"Powered by" line</th><td>Shown</td><td>Removed</td><td>Removed</td></tr>
+</table>
+<p class="small">Suggested limits are starting points; only the three prices are decided. The server enforces every limit; hiding a button is not enough.</p>
+<h3>Account states</h3>
+<div class="states"><span class="s">Free</span><span class="arrow">&rarr;</span><span class="s">Individual (paid until end date)</span><span class="arrow">&rarr;</span><span class="s">Grace (suggested 7 days)</span><span class="arrow">&rarr;</span><span class="s">Back to Free</span><span class="arrow">|</span><span class="s">Suspended (admin)</span></div>
+<p class="small">After moving down: nothing is deleted, existing share links keep working, extra members become view-only.</p>
+
+<!-- INVENTORY -->
+<h2 id="inventory">All screens, one table</h2>
+<table>
+<tr><th>ID</th><th>Screen</th><th>Who</th><th>Main thing they choose</th><th>Main button</th><th>Phase</th></tr>
+<tr><td>S1</td><td>Mobile number</td><td>Anyone</td><td>Types number</td><td>Send code</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>S2</td><td>Code</td><td>Anyone</td><td>Types code</td><td>Continue</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>S3</td><td>Agency name</td><td>New owner</td><td>Types name</td><td>Start</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>S4</td><td>Home</td><td>Owner, staff</td><td>Nothing</td><td>New itinerary</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>S5</td><td>Trip</td><td>Owner, staff</td><td>Customer, place, nights, travellers, date</td><td>Show ready trips</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>S6</td><td>Pick</td><td>Owner, staff</td><td>A ready itinerary or blank</td><td>Use this trip</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>S7</td><td>Finish</td><td>Owner, staff</td><td>Day edits, pictures, price</td><td>Preview and send</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>S7b</td><td>Price details</td><td>Owner, staff</td><td>Hotel category, vehicle, markup</td><td>Apply</td><td><span class="pill plus">Individual</span></td></tr>
+<tr><td>S8</td><td>Send</td><td>Owner, staff</td><td>WhatsApp or copy link, expiry</td><td>Send</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>S9</td><td>Itineraries list</td><td>Owner, staff</td><td>Filter by status, search</td><td>New itinerary</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>S10</td><td>Customers</td><td>Owner, staff</td><td>Search, open</td><td>Add customer</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>S11</td><td>Customer detail</td><td>Owner, staff</td><td>Notes</td><td>New itinerary</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>S12</td><td>Leads</td><td>Owner, staff</td><td>Status filter, assignee</td><td>New itinerary from lead</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>S13</td><td>Confirm booking</td><td>Owner, staff</td><td>Option, advance, method</td><td>Confirm booking</td><td><span class="pill plus">Individual</span></td></tr>
+<tr><td>S14</td><td>Booking detail</td><td>Owner, accounts</td><td>Payments, invoice</td><td>Add payment</td><td><span class="pill plus">Individual</span></td></tr>
+<tr><td>S15</td><td>Settings: team, branding, tax, WhatsApp, plan</td><td>Owner</td><td>Role, colours, tax details</td><td>Save</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>S16</td><td>Catalogue: places, hotels, vehicles, rates</td><td>Owner, operations</td><td>Rates, import</td><td>Save</td><td><span class="pill plus">Individual</span></td></tr>
+<tr><td>T1</td><td>Itinerary page</td><td>Traveller</td><td>Option</td><td>Accept</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>T2</td><td>Confirm it is you</td><td>Traveller</td><td>Types code</td><td>Confirm</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>T3</td><td>Thank you</td><td>Traveller</td><td>Nothing</td><td>Download PDF</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>P1</td><td>Agencies</td><td>Platform admin</td><td>An agency</td><td>Open</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>P2</td><td>Agency detail</td><td>Platform admin</td><td>Plan, days, limits, suspend</td><td>Save</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>P3</td><td>Starter itineraries and pictures</td><td>Platform admin</td><td>Publish, hide, tag</td><td>Publish</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>P4</td><td>Messaging health and abuse reports</td><td>Platform admin</td><td>Review report</td><td>Hide or suspend</td><td><span class="pill mvp">MVP</span></td></tr>
+<tr><td>S17</td><td>WhatsApp inbox, campaigns, chatbot, own number</td><td>Owner, staff</td><td>Template, audience</td><td>Send</td><td><span class="pill later">Later</span></td></tr>
+<tr><td>S18</td><td>Voice create</td><td>Owner, staff</td><td>Speaks, then checks fields</td><td>Continue</td><td><span class="pill later">Later</span></td></tr>
+<tr><td>S19</td><td>Online plan payment (Razorpay)</td><td>Owner</td><td>Pay method</td><td>Subscribe</td><td><span class="pill later">Later</span></td></tr>
+</table>
+
+<h2>Speed rules built into every screen</h2>
+<div class="grid g2">
+  <div class="card"><h3 style="margin-top:0">Fewer decisions</h3>
+    <ul class="rules"><li>One main button per screen. Rare options sit under "More".</li><li>Every field has a default: rooms from adults, nights 4, last hotel category, last markup.</li><li>Only four fields are required to start: customer, place, nights, adults.</li><li>Nothing is asked before it is needed: logo, tax and bank wait for first use.</li></ul></div>
+  <div class="card"><h3 style="margin-top:0">Fewer steps</h3>
+    <ul class="rules"><li>Ready itineraries fill every day, picture and stay.</li><li>Autosave: no Save button to forget.</li><li>Price can be typed; rates are optional.</li><li>Duplicate and "from a lead" skip Screen 1.</li></ul></div>
+  <div class="card"><h3 style="margin-top:0">Safe by default</h3>
+    <ul class="rules"><li>The server checks every limit and every price; the browser is never trusted.</li><li>Every record belongs to one agency; one agency can never see another's.</li><li>A missing rate is flagged, never replaced with a hidden default price.</li><li>AI never sets a price, confirms a booking or sends a message.</li></ul></div>
+  <div class="card"><h3 style="margin-top:0">To test before launch</h3>
+    <ul class="rules"><li>Time 3 or 4 real agents making a first itinerary and a repeat one against the 3 min and 1 min targets.</li><li>Save a PDF from a long itinerary on Android Chrome, iPhone Safari, the browser opened from WhatsApp, and desktop.</li><li>Check pictures, page breaks and prices.</li></ul></div>
+</div>
+
+<p class="small" style="margin-top:40px">Source: <code>docs/product/quick-create-and-ux.md</code>, <code>user-workflows.md</code>, <code>subscription-and-pricing.md</code>. Settled decisions are in <code>docs/architecture/overview.md</code> section 0. Prices decided 2026-12-09: Free Rs 0, Individual Rs 500 per month, Enterprise custom. Message and itinerary limits are suggestions.</p>
+</main>
+</body>
+</html>

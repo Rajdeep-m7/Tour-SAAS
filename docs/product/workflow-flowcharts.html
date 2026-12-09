@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tour Itinerary: Current and SaaS Workflows</title>
+<style>
+  body { margin: 0; font-family: system-ui, "Segoe UI", sans-serif; background: #f8fafc; color: #0f172a; }
+  header { background: #04392E; color: #fff; padding: 20px 24px; }
+  header h1 { margin: 0; font-size: 22px; }
+  header p { margin: 6px 0 0; font-size: 14px; color: #d1fae5; }
+  nav { position: sticky; top: 0; background: #fff; border-bottom: 1px solid #e2e8f0; padding: 10px 24px; display: flex; flex-wrap: wrap; gap: 16px; z-index: 1; }
+  nav a { color: #04392E; font-weight: 600; font-size: 14px; text-decoration: none; }
+  main { padding: 24px; max-width: 1200px; margin: 0 auto; }
+  section { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 24px; scroll-margin-top: 60px; }
+  h2 { margin: 0 0 4px; font-size: 18px; }
+  section > p { margin: 0 0 12px; font-size: 14px; color: #475569; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 12px; font-size: 13px; }
+  .legend span { padding: 4px 10px; border-radius: 6px; border: 2px solid; }
+  .have { background: #dcfce7; border-color: #16a34a; }
+  .change { background: #fef3c7; border-color: #d97706; }
+  .new { background: #dbeafe; border-color: #2563eb; }
+  .bad { background: #fee2e2; border-color: #dc2626; }
+  .chart { overflow-x: auto; }
+  pre.mermaid { margin: 0; text-align: center; }
+  #offline { display: none; background: #fee2e2; border: 1px solid #dc2626; padding: 12px 16px; border-radius: 8px; margin-bottom: 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tour Itinerary Software: Workflow Flowcharts</h1>
+  <p>Today: one agency. Goal: a SaaS product used by many agencies.</p>
+</header>
+<nav>
+  <a href="#current">1. Current workflow</a>
+  <a href="#whatsapp">1b. Current WhatsApp and AI</a>
+  <a href="#signup">2. SaaS: agency signup</a>
+  <a href="#daily">3. SaaS: daily work</a>
+  <a href="#subscription">4. SaaS: plans and payment</a>
+  <a href="#owner">5. SaaS: platform owner</a>
+  <a href="#leads">6. Facebook and WhatsApp leads</a>
+  <a href="#senders">7. Shared or own sender</a>
+  <a href="#quick">8. Quick create</a>
+</nav>
+<main>
+<div id="offline">The diagrams could not load. This page needs an internet connection the first time it opens.</div>
+
+<section id="current">
+  <h2>1. Current workflow (one company)</h2>
+  <p>How the software works today, taken from the code. Red boxes are problems to fix.</p>
+  <div class="legend"><span class="have">Works today</span><span class="bad">Problem</span></div>
+  <div class="chart"><pre class="mermaid">
+flowchart TD
+  S["Admin creates staff users"] --> L["Staff log in: password<br/>or WhatsApp code"]
+  L --> OTP["Code guesses are unlimited"]
+  L --> M["Set up masters: destinations, hotels,<br/>hotel categories, vehicles, route prices,<br/>package templates, B2B agents"]
+
+  A1["Manual entry"] --> LEAD
+  A2["CSV import"] --> LEAD
+  A3["Website forms"] --> LEAD
+  A4["Facebook / Instagram ads"] --> LEAD
+  A5["WhatsApp message"] --> LEAD
+  LEAD["New lead"] --> AS{"How was it added?"}
+  AS -->|Website or ads| RR["Auto-assigned to staff in turn"]
+  AS -->|Manual| ME["Assigned to chosen staff or creator"]
+  AS -->|CSV or WhatsApp| UN["Unassigned: only super admin<br/>can see it"]
+
+  RR --> FU["Call, add notes, set follow-up date"]
+  ME --> FU
+  FU --> INT{"Customer interested?"}
+  INT -->|No| LOST["Lead marked Lost"]
+  INT -->|Yes| IB["Itinerary builder:<br/>days, stays, routes, hotels, meals"]
+  M --> IB
+  IB --> PR["Price calculated in the browser<br/>(server does not check it)"]
+  PR --> SV["Save itinerary"]
+  SV --> PDF["Create PDF and store online"]
+  PDF --> SH["Share: WhatsApp attachment,<br/>wa.me link, email, copy or print"]
+  SH --> REP{"Customer reply"}
+  REP -->|Wants changes| IB
+  REP -->|Rejects| LOST
+  REP -->|Agrees| BK["Staff confirm booking:<br/>category, add-ons, GST, advance"]
+  BK --> PAY["Record installment payments"]
+  PAY --> INV["Receipt / tax invoice<br/>(one company's details fixed in code)"]
+  PAY --> ATOM["Overpayment and double<br/>booking not prevented"]
+
+  ROLE["Any user can change roles;<br/>listing roles deletes custom ones"]
+  S -.-> ROLE
+
+  classDef have fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef bad fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  class S,L,M,A1,A2,A3,A4,A5,LEAD,AS,RR,ME,FU,INT,LOST,IB,SV,PDF,SH,REP,BK,PAY have
+  class OTP,UN,PR,INV,ATOM,ROLE bad
+  </pre></div>
+</section>
+
+<section id="whatsapp">
+  <h2>1b. Current WhatsApp and AI (one company, one number)</h2>
+  <p>Uses Meta's official WhatsApp API. Red boxes are problems.</p>
+  <div class="legend"><span class="have">Works today</span><span class="bad">Problem</span></div>
+  <div class="chart"><pre class="mermaid">
+flowchart TD
+  IN["Customer sends a message"] --> SIG["Webhook checks Meta signature"]
+  SIG --> T{"Message type?"}
+  T -->|Photo, document, location| DROP["Discarded: staff never see it"]
+  T -->|Text, button, voice note| STOP{"STOP or unsubscribe?"}
+  STOP -->|Yes| OPT["Lead marked Lost, bot paused"]
+  OPT --> CAMPX["Bulk campaigns can still<br/>message them"]
+  STOP -->|No| SAVE["Saved in the chat"]
+  SAVE --> H{"Staff took over?"}
+  H -->|Yes| STAFF["Staff reply in the inbox"]
+  H -->|No| LD["Find or create lead"]
+  LD --> AI["AI replies, offers packages,<br/>may send a package PDF"]
+  AI --> ESC{"Needs a person?"}
+  ESC -->|Yes| STAFF
+  ESC -->|No| IN
+
+  MGR["Any logged-in user"] --> BULK["Bulk send templates<br/>to leads or any number"]
+  BULK --> REP["Delivery and read reports"]
+
+  classDef have fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef bad fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  class IN,SIG,T,STOP,OPT,SAVE,H,STAFF,LD,AI,ESC,BULK,REP have
+  class DROP,CAMPX,MGR bad
+  </pre></div>
+</section>
+
+<section id="signup">
+  <h2>2. SaaS: a new agency joins</h2>
+  <p>Any agency signs up by itself and gets its own private space.</p>
+  <div class="legend"><span class="new">New to build</span><span class="change">Exists, needs change</span></div>
+  <div class="chart"><pre class="mermaid">
+flowchart TD
+  V["Agency owner visits your website"] --> P["Views features and plans"]
+  P --> R["Signs up with mobile number"]
+  R --> E{"WhatsApp code correct?"}
+  E -->|No| RS["Send a new code"]
+  RS --> E
+  E -->|Yes| WS["Private agency space created<br/>starts on the Free plan"]
+  WS --> O1["Setup checklist (asked when needed): business profile,<br/>logo, colours, GST, bank details"]
+  O1 --> O2["Add destinations, hotels, vehicles and rates<br/>(import file or copy samples)"]
+  O2 --> T["Invite team by mobile number"]
+  T --> RO["Give roles:<br/>Owner, Admin, Manager, Sales, Staff"]
+  RO --> D["Agency dashboard: ready to work"]
+
+  classDef new fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef change fill:#fef3c7,stroke:#d97706,color:#0f172a
+  class V,P,R,E,RS,WS,O1,T new
+  class O2,RO,D change
+  </pre></div>
+</section>
+
+<section id="daily">
+  <h2>3. SaaS: daily work inside one agency</h2>
+  <p>Every agency follows this flow and sees only its own data.</p>
+  <div class="legend"><span class="have">Reuse as it is</span><span class="change">Exists, needs change</span><span class="new">New to build</span></div>
+  <div class="chart"><pre class="mermaid">
+flowchart TD
+  SRC["Enquiry: manual, CSV, agency's own website,<br/>Facebook page or WhatsApp number"] --> C{"Phone number<br/>already a customer?"}
+  C -->|Yes| H["Link to customer history"]
+  C -->|No| NC["Create customer"]
+  H --> LD["Create lead and assign to staff"]
+  NC --> LD
+  LD --> FU["Follow-up with reminders and timeline"]
+  FU --> IB["Build itinerary<br/>(drag and drop, autosave)"]
+  CAT["Agency's own catalogue and templates"] --> IB
+  IB --> PR["Server calculates price<br/>and warns about missing rates"]
+  PR --> Q["Create quotation version<br/>(locked copy)"]
+  Q --> PDF["Server builds web page<br/>with agency branding"]
+  PDF --> SH["Send secure link by WhatsApp or email,<br/>PDF saved from the browser"]
+  SH --> VW["Customer opens page<br/>staff are told it was viewed"]
+  VW --> DEC{"Customer decides"}
+  DEC -->|Request changes| IB
+  DEC -->|Rejects| LOST["Lead Lost, with reason"]
+  DEC -->|Accepts| BK["Confirm booking<br/>with payment schedule"]
+  BK --> PAY["Collect advance and balance<br/>receipts and GST invoice"]
+  PAY --> TR["Tour: travellers, documents,<br/>departure reminders"]
+  TR --> DONE["Completed"]
+  BK -->|Cancel| CX["Cancellation charge and refund record"]
+
+  classDef have fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef change fill:#fef3c7,stroke:#d97706,color:#0f172a
+  classDef new fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  class CAT,LOST have
+  class SRC,LD,FU,IB,PR,PDF,SH,BK,PAY change
+  class C,H,NC,Q,VW,DEC,TR,DONE,CX new
+  </pre></div>
+</section>
+
+<section id="subscription">
+  <h2>4. SaaS: plans and payment</h2>
+  <p>Free, Agency (quarterly Razorpay auto-pay) and Enterprise. You can override any agency.</p>
+  <div class="chart"><pre class="mermaid">
+flowchart TD
+  S["New agency: Free plan"] --> U{"Wants more?"}
+  U -->|Agency plan| RZ["Approves Razorpay auto-pay"]
+  U -->|Enterprise| EN["You set plan, limits and dates"]
+  RZ --> ACT["Active, charged every 3 months"]
+  ACT --> CH{"Charge succeeds?"}
+  CH -->|Yes| ACT
+  CH -->|No| RT["Retried for 3 days"]
+  RT -->|Paid| ACT
+  RT -->|Still failed| GR["Grace days with warning"]
+  GR -->|Pays| ACT
+  GR -->|Does not pay| FR["Back to Free limits<br/>data stays"]
+  ACT -->|Cancels| FR2["Paid until period ends,<br/>then Free"]
+
+  classDef new fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  class S,U,RZ,EN,ACT,CH,RT,GR,FR,FR2 new
+  </pre></div>
+</section>
+
+<section id="owner">
+  <h2>5. SaaS: you, the platform owner</h2>
+  <p>Your super admin panel, and how agencies are kept apart. All of this is new.</p>
+  <div class="chart"><pre class="mermaid">
+flowchart TD
+  SA["Super admin login"] --> DB["Dashboard: agencies, trials,<br/>active, expiring soon, expired"]
+  DB --> AG["Manage agencies:<br/>view, add days, suspend"]
+  DB --> PL["Create plans: days, limits,<br/>WhatsApp, AI and other switches"]
+  DB --> PM["Handle failed payments<br/>and Enterprise requests"]
+  DB --> SP["Support requests and activity log"]
+
+  classDef new fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  class SA,DB,AG,PL,PM,SP new
+  </pre></div>
+  <h2>How agencies are kept apart</h2>
+  <div class="chart"><pre class="mermaid">
+flowchart TD
+  A["Agency A user"] --> APP["One shared application"]
+  B["Agency B user"] --> APP
+  APP --> CHK["Check: who is this, which agency,<br/>what role, what plan allows"]
+  CHK --> DA[("Agency A data only")]
+  CHK --> DBB[("Agency B data only")]
+
+  classDef new fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  class A,B,APP,CHK,DA,DBB new
+  </pre></div>
+</section>
+<section id="leads">
+  <h2>6. SaaS: agencies with their own WhatsApp, and Facebook</h2>
+  <p>WhatsApp through the agency's own WAAgent account or Meta Cloud API. Each connection has its own webhook address.</p>
+  <div class="chart"><pre class="mermaid">
+flowchart TD
+  SET["Agency: Settings, WhatsApp"] --> CH{"Which provider?"}
+  CH -->|WAAgent| WA["Paste its API key<br/>and webhook secret"]
+  CH -->|Meta Cloud API| ME["Paste its token, number ID,<br/>account ID and app secret"]
+  WA --> URL["Agency gets its own<br/>webhook address"]
+  ME --> URL
+  FB["Agency connects its Facebook Page"] --> PG["Matched by Page ID"]
+
+  EV["Customer message or lead form"] --> HOOK["Check signature, save event once"]
+  URL -.-> HOOK
+  PG -.-> HOOK
+  HOOK --> CUST{"Phone already<br/>a customer?"}
+  CUST -->|Yes, open enquiry| ADD["Add to existing lead"]
+  CUST -->|Otherwise| NEW["Create customer if needed<br/>and a new lead"]
+  NEW --> AS["Assign to that agency's staff<br/>and notify"]
+  ADD --> AS
+  AS --> BOT{"Agency AI<br/>switched on?"}
+  BOT -->|Yes| AIR["AI replies, hands over<br/>to staff when needed"]
+  BOT -->|No| INB["Staff reply in their inbox"]
+  AIR --> INB
+
+  classDef new fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  class SET,CH,WA,ME,URL,FB,PG,EV,HOOK,CUST,ADD,NEW,AS,BOT,AIR,INB new
+  </pre></div>
+</section>
+<section id="senders">
+  <h2>7. SaaS: shared or own sender</h2>
+  <p>Used for both WhatsApp and email. Paid plans choose and get a higher shared limit. Login codes are separate and always come from your login number.</p>
+  <div class="chart"><pre class="mermaid">
+flowchart TD
+  S["Staff sends itinerary"] --> P{"Paid plan and agency<br/>chose its own account?"}
+  P -->|Yes| OWN["Send from the agency's account<br/>agency pays charges"]
+  OWN --> IN["Replies reach the agency inbox"]
+  P -->|No| L{"Monthly limit left?"}
+  L -->|Yes| SH["Send from your shared account<br/>message names the agency"]
+  SH --> CT["Customer replies to the agency<br/>on its phone or email"]
+  L -->|No| STOP["Blocked: upgrade, use own account,<br/>or copy the link"]
+
+  classDef new fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  class S,P,OWN,IN,L,SH,CT,STOP new
+  </pre></div>
+</section>
+<section id="quick">
+  <h2>8. SaaS: create an itinerary quickly</h2>
+  <div class="chart"><pre class="mermaid">
+flowchart LR
+  L["Mobile number<br/>and WhatsApp code"] --> T["Trip: place, nights,<br/>people, date"]
+  V["Or speak it,<br/>then check"] --> T
+  T --> P["Pick a ready itinerary"]
+  P --> F["Edit days, pictures, price"]
+  F --> S["Send on WhatsApp,<br/>email or link"]
+
+  classDef new fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  class L,T,V,P,F,S new
+  </pre></div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.12.0/dist/mermaid.min.js" integrity="sha384-o+g/BxPwhi0C3RK7oQBxQuNimeafQ3GE/ST4iT2BxVI4Wzt60SH4pq9iXVYujjaS" crossorigin="anonymous" onerror="document.getElementById('offline').style.display='block'"></script>
+<script>
+  if (window.mermaid) {
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral', flowchart: { useMaxWidth: true } });
+  }
+</script>
+</body>
+</html>
