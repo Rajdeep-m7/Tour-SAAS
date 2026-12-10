@@ -56,6 +56,11 @@ Built so far:
 | `organizations` | 0 | The agency (the tenant itself, no `org_id`) |
 | `identity` | 1 | People by mobile number, memberships, WhatsApp-code login, signup, sessions, `authenticate` |
 | `team` | 2 | Lists the people in the current agency |
+| `customers` | 2 | Customers, one per phone number in an agency; search; find-or-create for other modules |
+| `leads` | 3 | Enquiries: status pipeline, follow-ups, notes timeline, assignment; sales see only their own |
+| `catalogue` | 4 | Destinations, hotels with room prices, vehicles, routes priced per vehicle, activities |
+| `itineraries` | 4 | Trips with days, hotel price options and a server-side price calculator; plan limit enforced |
+| `settings` | 2 | Agency profile (contact, branding, tax and bank, default terms) and `My plan` |
 
 Roles and the permission matrix live in `packages/contracts/src/roles.ts` and are enforced by the api.
 

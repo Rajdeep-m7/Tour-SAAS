@@ -1,8 +1,61 @@
 @import 'tailwindcss';
 
+/* Blue and white theme. Royal blue (Tailwind blue scale); change only these lines to re-colour the app. */
+@theme {
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
+  --color-brand-950: #172554;
+}
+
+/* Everything is sized in rem, so raising the root size on big screens scales the whole app:
+   text, spacing, tables and the sidebar together. */
+html { font-size: 16px; }
+@media (min-width: 1920px) { html { font-size: 18px; } }
+@media (min-width: 2400px) { html { font-size: 22px; } }
+@media (min-width: 3200px) { html { font-size: 28px; } }
+@media (min-width: 3800px) { html { font-size: 32px; } }
+
 body {
   margin: 0;
   background: #f8fafc;
   color: #0f172a;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font:
+    0.9375rem/1.55 system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
 }
+
+/* Printing and "Save as PDF": keep the colours (Chrome drops backgrounds unless told) and use real A4 margins. */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+@media print {
+  html {
+    font-size: 14px;
+  }
+  body {
+    background: #fff;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* Modals are side panels: the backdrop fades in and the panel slides in from the right. */
+@keyframes modal-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-slide { from { transform: translateX(100%); } to { transform: translateX(0); } }
+.modal-backdrop { animation: modal-fade 0.2s ease-out; }
+.modal-card { animation: modal-slide 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) { .modal-backdrop, .modal-card { animation: none; } }

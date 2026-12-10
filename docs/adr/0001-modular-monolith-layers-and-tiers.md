@@ -43,7 +43,8 @@ resolves real paths, sees cycles, checks layers and tiers, and keeps Mongoose in
 |---|---|---|
 | 0 | `health`, `organizations` | No dependencies. `organizations` is the agency (tenant) itself |
 | 1 | `identity` | People, memberships, login, sessions |
-| 2 | `team` | Reads identity through its public contract |
+| 2 | `team`, `settings`, `customers` | Read identity and organizations through their public contracts |
+| 3 | `leads` | A lead belongs to a customer and a team member |
 
 ## Consequences
 

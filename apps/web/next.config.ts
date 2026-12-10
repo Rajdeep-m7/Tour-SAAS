@@ -14,7 +14,7 @@ const config: NextConfig = {
   poweredByHeader: false,
   async rewrites() {
     // In development the browser calls /api/* on the web origin and Next forwards it to the api.
-    const api = process.env.API_URL ?? 'http://localhost:8000';
+    const api = process.env.API_URL ?? 'http://localhost:8100';
     return [{ source: '/api/:path*', destination: `${api}/api/:path*` }];
   },
 };

@@ -102,12 +102,17 @@ export class FakeTokens implements TokenSignerPort {
 export class FakeOrganizations implements OrganizationsPublicContract {
   readonly rows: OrganizationSummary[] = [];
   async create(name: string) {
-    const o: OrganizationSummary = { id: id(), name, plan: 'free', status: 'active' };
+    const o: OrganizationSummary = { id: id(), name, plan: 'free', planEndsAt: null, status: 'active' };
     this.rows.push(o);
     return o;
   }
   async getById(i: string) { return this.rows.find((o) => o.id === i) ?? null; }
   async findActiveByIds(ids: string[]) { return this.rows.filter((o) => ids.includes(o.id) && o.status === 'active'); }
+  async rename(i: string, name: string) {
+    const o = this.rows.find((r) => r.id === i);
+    if (o) o.name = name;
+  }
+  async getCodePrefix() { return 'AG'; }
   async remove(i: string) {
     const idx = this.rows.findIndex((o) => o.id === i);
     if (idx >= 0) this.rows.splice(idx, 1);

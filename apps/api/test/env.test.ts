@@ -6,7 +6,7 @@ const good = { JWT_SECRET: 'x'.repeat(32) };
 describe('environment validation', () => {
   it('accepts a minimal valid setup and applies defaults', () => {
     const e = loadEnv({ ...good, NODE_ENV: 'development' });
-    expect(e.PORT).toBe(8000);
+    expect(e.PORT).toBe(8100);
     expect(e.WEB_ORIGIN).toBe('http://localhost:3000');
     expect(e.OTP_SENDER).toBe('console');
   });

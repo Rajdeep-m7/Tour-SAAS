@@ -4,7 +4,7 @@ pnpm workspace with Turborepo.
 
 ```
 apps/
-  api/        Express + Mongoose + zod + pino   (port 8000)
+  api/        Express + Mongoose + zod + pino   (port 8100)
   web/        Next.js (App Router) + Tailwind   (port 3000)
 packages/
   config/     shared tsconfig and eslint rules

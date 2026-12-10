@@ -15,6 +15,7 @@ export class ListMembersUseCase {
     const byId = new Map(users.map((u) => [u.id, u]));
     return members.map((m) => ({
       id: m.id,
+      user_id: m.userId,
       role: m.role,
       status: m.status,
       phone: byId.get(m.userId)?.phone ?? null,

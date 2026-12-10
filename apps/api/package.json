@@ -11,7 +11,8 @@
     "lint": "eslint src test --ext .ts && pnpm lint:deps",
     "test": "vitest run",
     "lint:deps": "depcruise src --config .dependency-cruiser.cjs --output-type err-long",
-    "smoke": "pnpm build && node scripts/smoke-built-server.mjs"
+    "smoke": "pnpm build && node scripts/smoke-built-server.mjs",
+    "seed": "tsx scripts/seed.ts"
   },
   "dependencies": {
     "@toursaas/contracts": "workspace:*",
