@@ -37,6 +37,19 @@ describe('platform admin login', () => {
     expect(await code(login.login(ADMIN, 'pw-123456'))).toBe('LOGIN_LOCKED');
   });
 
+  it('does not let a flood show which numbers are admins', async () => {
+    const { login } = setup();
+    const stranger = '+919000000001';
+    for (let i = 0; i < MAX_LOGIN_FAILURES; i++) {
+      await code(login.login(ADMIN, 'bad'));
+      await code(login.login(stranger, 'bad'));
+    }
+    for (let i = 0; i < 3000; i++) await code(login.login(`+91901${String(i).padStart(7, '0')}`, 'bad'));
+    // Both are still locked, so a lock that outlives a flood says nothing about who is an admin.
+    expect(await code(login.login(ADMIN, 'pw-123456'))).toBe('LOGIN_LOCKED');
+    expect(await code(login.login(stranger, 'pw-123456'))).toBe('LOGIN_LOCKED');
+  });
+
   it('locks after the allowed wrong tries and unlocks once the time has passed', async () => {
     const { login, advance } = setup();
     for (let i = 0; i < MAX_LOGIN_FAILURES; i++) expect(await code(login.login(ADMIN, 'bad'))).toBe('INVALID_CREDENTIALS');
