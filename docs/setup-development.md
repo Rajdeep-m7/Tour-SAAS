@@ -13,6 +13,7 @@
 pnpm install
 cp apps/api/.env.example apps/api/.env     # Windows: copy apps\api\.env.example apps\api\.env
 # edit apps/api/.env: set MONGO_URI and JWT_SECRET (32+ random characters; the .env.example shows a command to make one)
+# optional: PLATFORM_ADMIN_PHONES and PLATFORM_ADMIN_PASSWORD turn on the platform admin at http://localhost:3000/platform/login
 pnpm dev                                   # api on :8100, web on :3000
 ```
 

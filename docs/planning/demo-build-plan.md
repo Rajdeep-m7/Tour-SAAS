@@ -14,7 +14,7 @@ Each slice is finished (API, tests, screens) before the next starts.
 | 6 | Share and approval (**done**) | in `itineraries`: `/api/share`, `/p/<token>` | Share link page, approve / request changes, PDF by print |
 | 7 | Bookings and payments (**done**) | `bookings` | Booking list, detail, payments, due dates |
 | 8 | Dashboard (**done**) | reads from the above | Counts, follow-ups today, upcoming tours, revenue |
-| 9 | Platform admin | `platform` | Agencies, set plan and dates, suspend, audit log |
+| 9 | Platform admin (**done**) | `platform` | Agencies, set plan and dates, suspend, audit log. Sign in at `/platform/login` with a number from `PLATFORM_ADMIN_PHONES` and `PLATFORM_ADMIN_PASSWORD` |
 
 Plan limits (Free: 5 itineraries, 1 member) are enforced on the server from slice 5.
 

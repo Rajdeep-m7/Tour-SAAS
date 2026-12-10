@@ -20,6 +20,10 @@ const summary = (o: Organization): OrganizationSummary => ({
   plan: o.planKey,
   planEndsAt: o.planEndsAt,
   status: o.status,
+  codePrefix: o.codePrefix,
+  createdAt: o.createdAt,
+  adminNote: o.adminNote,
+  limitOverrides: o.limitOverrides,
 });
 
 export function buildOrganizationsContainer(): OrganizationsContainer {
@@ -39,6 +43,16 @@ export function buildOrganizationsContainer(): OrganizationsContainer {
         return org ? summary(org) : null;
       },
       findActiveByIds: async (ids) => (await findActive.execute(ids)).map(summary),
+      list: async (query, page, limit) => {
+        const r = await repo.list(query, page, limit);
+        return { items: r.items.map(summary), total: r.total };
+      },
+      counts: () => repo.counts(),
+      countCreatedSince: (since) => repo.countCreatedSince(since),
+      setAdminNote: (id, note) => repo.setAdminNote(id, note),
+      setLimitOverrides: (id, o) => repo.setLimitOverrides(id, o),
+      setPlan: (id, plan, endsAt) => repo.setPlan(id, plan, endsAt),
+      setStatus: (id, status) => repo.setStatus(id, status),
       rename: (id, name) => rename.execute(id, name),
       getCodePrefix: (id) => codePrefix.execute(id),
       remove: (id) => remove.execute(id),

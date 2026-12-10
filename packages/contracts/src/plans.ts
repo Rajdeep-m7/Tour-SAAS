@@ -11,6 +11,27 @@ export interface PlanLimits {
   sharedMessagesPerMonth: number | null;
 }
 
+/** One limit set by hand for a single agency: a number, `'unlimited'`, or `null` to follow the plan. */
+export type LimitOverride = number | 'unlimited' | null;
+
+export interface LimitOverrides {
+  itinerariesPerMonth: LimitOverride;
+  members: LimitOverride;
+}
+
+export const NO_LIMIT_OVERRIDES: LimitOverrides = { itinerariesPerMonth: null, members: null };
+
+const applyOne = (plan: number | null, o: LimitOverride): number | null => (o === null ? plan : o === 'unlimited' ? null : o);
+
+/** The plan's limits with this agency's hand-set overrides on top. */
+export function applyLimitOverrides(limits: PlanLimits, o: LimitOverrides): PlanLimits {
+  return {
+    ...limits,
+    itinerariesPerMonth: applyOne(limits.itinerariesPerMonth, o.itinerariesPerMonth),
+    members: applyOne(limits.members, o.members),
+  };
+}
+
 export interface PlanDefinition {
   key: PlanKey;
   name: string;

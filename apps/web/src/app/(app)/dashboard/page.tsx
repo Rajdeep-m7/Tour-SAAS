@@ -2,11 +2,12 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { ITINERARY_STATUSES, type DashboardDto, type LeadStatus, type NotificationsResponse } from '@toursaas/contracts';
-import { Badge, Card, EmptyState, ErrorNote, PageHeader } from '@/components/ui';
+import { ITINERARY_STATUSES, type DashboardDto, type LeadListItemDto, type LeadStatus, type Page } from '@toursaas/contracts';
+import { Badge, Card, DataTable, EmptyState, ErrorNote, PageHeader, Td, Tr } from '@/components/ui';
 import { api } from '@/lib/api';
-import { fmtDate, ITINERARY_STATUS_LABEL, rupees, STATUS_LABEL } from '@/lib/format';
+import { fmtDate, ITINERARY_STATUS_LABEL, rupees, STATUS_LABEL, STATUS_TONE } from '@/lib/format';
 import { useMe } from '@/lib/session';
 
 const OPEN_LEADS: LeadStatus[] = ['new', 'contacted', 'quoted', 'negotiating'];
@@ -38,15 +39,20 @@ function Bars({ rows }: { rows: { label: string; n: number; cls: string }[] }) {
 }
 
 export default function DashboardPage() {
+  const router = useRouter();
   const { data: me } = useMe();
   const q = useQuery({ queryKey: ['dashboard'], queryFn: () => api<DashboardDto>('/dashboard'), refetchOnWindowFocus: true, staleTime: 0 });
-  const notes = useQuery({ queryKey: ['notifications'], queryFn: () => api<NotificationsResponse>('/notifications'), staleTime: 30_000 });
-
   const d = q.data;
+  // The five newest leads, only for people whose role may see leads.
+  const latest = useQuery({
+    queryKey: ['dashboard', 'latest-leads'],
+    queryFn: () => api<Page<LeadListItemDto>>('/leads?limit=5&page=1'),
+    enabled: !!d?.leads,
+    staleTime: 0,
+  });
   const b = d?.bookings;
   const openLeads = d?.leads ? OPEN_LEADS.reduce((n, s) => n + d.leads!.by_status[s], 0) : 0;
   const followUps = d?.leads ? d.leads.follow_ups_today + d.leads.follow_ups_overdue : 0;
-  const attention = (notes.data?.items ?? []).slice(0, 6);
   const collectedPct = b && b.booked_paise ? Math.min(100, Math.round((b.collected_paise / b.booked_paise) * 100)) : 0;
 
   return (
@@ -101,26 +107,28 @@ export default function DashboardPage() {
           )}
 
           <div className="grid gap-5 lg:grid-cols-2">
-            <Card>
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="font-semibold text-slate-900">Needs your attention</h2>
-                {(notes.data?.unread ?? 0) > 0 && <Badge tone="blue">{notes.data!.unread} new</Badge>}
+            {d.leads && (
+              <div>
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="font-semibold text-slate-900">Latest leads</h2>
+                  <Link href="/leads" className="text-sm text-brand-700 hover:underline">All leads</Link>
+                </div>
+                {latest.isLoading && <p className="text-sm text-slate-500">Loading…</p>}
+                {latest.data && latest.data.items.length === 0 && <EmptyState title="No leads yet" hint="New enquiries show up here." />}
+                {latest.data && latest.data.items.length > 0 && (
+                  <DataTable headers={['Lead', 'Customer', 'Destination', 'Status']} minWidth={440}>
+                    {latest.data.items.map((l) => (
+                      <Tr key={l.id} onClick={() => router.push(`/leads/${l.id}`)}>
+                        <Td className="whitespace-nowrap font-medium text-slate-900">{l.code}</Td>
+                        <Td>{l.customer.name}</Td>
+                        <Td>{l.destination}</Td>
+                        <Td><Badge tone={STATUS_TONE[l.status]}>{STATUS_LABEL[l.status]}</Badge></Td>
+                      </Tr>
+                    ))}
+                  </DataTable>
+                )}
               </div>
-              {attention.length === 0 ? (
-                <p className="py-6 text-center text-sm text-slate-500">You are all caught up.</p>
-              ) : (
-                <ul className="divide-y divide-slate-100">
-                  {attention.map((n) => (
-                    <li key={n.key}>
-                      <Link href={n.link} className="block py-2.5 hover:bg-slate-50">
-                        <p className={`text-sm font-medium ${n.tone === 'danger' ? 'text-red-700' : 'text-slate-900'}`}>{n.title}</p>
-                        <p className="line-clamp-1 text-sm text-slate-600">{n.body}</p>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
+            )}
 
             {d.upcoming_tours && (
               <Card>

@@ -5,6 +5,8 @@ declare global {
   namespace Express {
     interface Request {
       auth?: AuthContext;
+      /** Set by the platform admin sign-in check. Never present on agency routes. */
+      platformAdmin?: { phone: string };
     }
   }
 }

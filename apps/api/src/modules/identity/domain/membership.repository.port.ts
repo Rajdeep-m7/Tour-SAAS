@@ -1,3 +1,4 @@
+import type { RoleKey } from '@toursaas/contracts';
 import type { Membership, NewMembership } from './membership.entity';
 
 /**
@@ -12,6 +13,18 @@ export interface MembershipRepositoryPort {
   findActiveAcrossAgencies(userId: string): Promise<Membership[]>;
   /** Everyone in the agency of the current request. */
   listInCurrentAgency(): Promise<Membership[]>;
+  /** Deliberately across agencies: active members in each of these agencies. Agencies with none are absent. */
+  countActiveByAgency(orgIds: string[]): Promise<Record<string, number>>;
+  /** Deliberately in one named agency: switches a person off or on there. False if they are not a member. */
+  setStatusInAgency(orgId: string, userId: string, status: 'active' | 'disabled'): Promise<boolean>;
+  /** Deliberately in one named agency: gives a person a new role there. False if they are not a member. */
+  setRoleInAgency(orgId: string, userId: string, role: RoleKey): Promise<boolean>;
+  /** Deliberately in one named agency: everyone in it, whatever their status. */
+  listInAgency(orgId: string): Promise<Membership[]>;
+  /** Deliberately across agencies: the latest sign-in among each agency's active people. Agencies where nobody ever signed in are absent. */
+  lastLoginByAgency(orgIds: string[]): Promise<Record<string, Date>>;
+  /** Deliberately across agencies: every active membership. */
+  countAllActive(): Promise<number>;
   /** Undoes a sign-up that failed midway. */
   deleteAllInAgency(orgId: string): Promise<void>;
 }

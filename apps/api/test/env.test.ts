@@ -30,6 +30,24 @@ describe('environment validation', () => {
     expect(() => loadEnv({ ...good, LOG_LEVEL: 'loud' })).toThrow();
   });
 
+  it('keeps the platform admin off unless numbers are set, and allows a short password only outside production', () => {
+    const dev = loadEnv({ ...good, PLATFORM_ADMIN_PHONES: '9832349168', PLATFORM_ADMIN_PASSWORD: 'admin123' });
+    expect(dev.PLATFORM_ADMIN_PHONES).toBe('9832349168');
+    expect(loadEnv(good)).toMatchObject({ PLATFORM_ADMIN_PHONES: '', PLATFORM_ADMIN_PASSWORD: '' });
+    const live = { ...good, NODE_ENV: 'production' as const };
+    expect(() => loadEnv({ ...live, PLATFORM_ADMIN_PHONES: '9832349168', PLATFORM_ADMIN_PASSWORD: 'admin123' })).toThrow(/PLATFORM_ADMIN_PASSWORD.*12/);
+    expect(() => loadEnv({ ...live, PLATFORM_ADMIN_PHONES: '9832349168' })).toThrow(/PLATFORM_ADMIN_PASSWORD/);
+  });
+
+  it('error never echoes the platform admin password', () => {
+    try {
+      loadEnv({ ...good, NODE_ENV: 'production', PLATFORM_ADMIN_PHONES: '9832349168', PLATFORM_ADMIN_PASSWORD: 'admin123' });
+      expect.unreachable();
+    } catch (e) {
+      expect(String(e)).not.toContain('admin123');
+    }
+  });
+
   it('reads the port as a number', () => {
     expect(loadEnv({ ...good, PORT: '9100' }).PORT).toBe(9100);
   });

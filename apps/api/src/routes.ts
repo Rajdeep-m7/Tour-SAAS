@@ -15,6 +15,7 @@ export function buildApiRouter(containers: AppContainers): Router {
   router.use('/bookings', containers.bookings.buildRouter());
   router.use('/notifications', containers.notifications.buildRouter());
   router.use('/dashboard', containers.dashboard.buildRouter());
+  router.use('/platform', containers.platform.buildRouter());
   router.use('/share', containers.itineraries.buildSharedRouter());
   return router;
 }

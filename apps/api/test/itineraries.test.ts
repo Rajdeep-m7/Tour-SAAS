@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '@/app';
+import { OrganizationModel } from '@/modules/organizations/infrastructure/organization.schema';
 import { makeAgency, personIn, wipeAll } from './factories';
 
 const app = createApp();
@@ -90,6 +91,40 @@ describe('creating', () => {
     await owner.post('/api/itineraries').send(trip({ lead_id: lead.id })).expect(201);
     expect((await sales2.post('/api/itineraries').send(trip({ lead_id: lead.id }))).status).toBe(400);
     await owner.post('/api/itineraries').send(trip({ lead_id: '507f1f77bcf86cd799439011' })).expect(400);
+  });
+});
+
+describe('plan limit set by hand for one agency', () => {
+  const setOverride = (orgId: string, v: number | null) =>
+    OrganizationModel.updateOne({ _id: orgId }, { $set: { 'limit_overrides.itineraries_per_month': v } });
+
+  it('a lower number stops the agency sooner, a higher one lets it go further, 0 means unlimited', async () => {
+    const { org, owner, trip } = await setup('free');
+    await setOverride(org.id, 2);
+    for (let i = 0; i < 2; i++) await owner.post('/api/itineraries').send(trip({ title: `Trip ${i}` })).expect(201);
+    const stopped = await owner.post('/api/itineraries').send(trip());
+    expect(stopped.status).toBe(403);
+    expect(stopped.body.error.message).toContain('2 itineraries');
+
+    await setOverride(org.id, 4);
+    await owner.post('/api/itineraries').send(trip()).expect(201);
+    await owner.post('/api/itineraries').send(trip()).expect(201);
+    await owner.post('/api/itineraries').send(trip()).expect(403);
+
+    await setOverride(org.id, 0);
+    for (let i = 0; i < 3; i++) await owner.post('/api/itineraries').send(trip()).expect(201);
+
+    await setOverride(org.id, null); // back to Free: 5 a month, and 7 already made
+    await owner.post('/api/itineraries').send(trip()).expect(403);
+  });
+
+  it('does not leak to another agency', async () => {
+    const a = await setup('free');
+    const b = await setup('free', 20);
+    await setOverride(a.org.id, 1);
+    await a.owner.post('/api/itineraries').send(a.trip()).expect(201);
+    await a.owner.post('/api/itineraries').send(a.trip()).expect(403);
+    for (let i = 0; i < 5; i++) await b.owner.post('/api/itineraries').send(b.trip()).expect(201);
   });
 });
 

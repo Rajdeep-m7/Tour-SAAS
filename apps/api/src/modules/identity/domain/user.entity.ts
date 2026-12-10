@@ -4,4 +4,5 @@ export interface User {
   phone: string;
   name: string | null;
   status: 'active' | 'disabled';
+  lastLoginAt: Date | null;
 }

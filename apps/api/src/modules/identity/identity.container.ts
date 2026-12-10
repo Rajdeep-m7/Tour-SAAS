@@ -2,6 +2,7 @@ import type { RequestHandler, Router } from 'express';
 import { env } from '@/config/env';
 import { createAuthenticate } from '@/shared/http/authenticate.middleware';
 import type { OrganizationsPublicContract } from '@/modules/organizations/organizations.public';
+import { ChangeOwnerUseCase } from './application/usecases/changeOwner.usecase';
 import { ChooseAgencyUseCase } from './application/usecases/chooseAgency.usecase';
 import { CompleteLoginUseCase } from './application/usecases/completeLogin.usecase';
 import { GetMeUseCase } from './application/usecases/getMe.usecase';
@@ -42,6 +43,7 @@ export function buildIdentityContainer({ organizations, otpSender }: IdentityDep
 
   const resolveSession = new ResolveSessionUseCase(tokens, users, organizations, memberships);
   const listMembers = new ListMembersUseCase(memberships, users);
+  const changeOwner = new ChangeOwnerUseCase(memberships, users);
   const authenticate = createAuthenticate((token) => resolveSession.execute(token));
 
   const controller = buildAuthController({
@@ -57,6 +59,15 @@ export function buildIdentityContainer({ organizations, otpSender }: IdentityDep
     contract: {
       resolveSession: (token) => resolveSession.execute(token),
       listMembers: () => listMembers.execute(),
+      countMembers: (orgIds) => memberships.countActiveByAgency(orgIds),
+      setMemberStatus: (orgId, userId, status) => memberships.setStatusInAgency(orgId, userId, status),
+      totalMembers: () => memberships.countAllActive(),
+      changeOwner: (orgId, target) => changeOwner.execute(orgId, target),
+      lastLogins: (orgIds) => memberships.lastLoginByAgency(orgIds),
+      memberLastLogins: async (userIds) => {
+        const found = await users.findByIds(userIds);
+        return Object.fromEntries(found.filter((u) => u.lastLoginAt).map((u) => [u.id, u.lastLoginAt!]));
+      },
     },
     authenticate,
     buildRouter: () => buildAuthRouter(controller, authenticate),

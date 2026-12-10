@@ -8,6 +8,7 @@ const toEntity = (doc: HydratedDocument<UserDoc>): User => ({
   phone: doc.phone_e164,
   name: doc.name ?? null,
   status: doc.status ?? 'active',
+  lastLoginAt: doc.last_login_at ?? null,
 });
 
 export class MongoUserRepository implements UserRepositoryPort {

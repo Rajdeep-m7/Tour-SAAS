@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { ProposalDto, ItineraryDto, ItineraryInput, ItineraryListItemDto, ItineraryStatus, Page, ProposalResponseInput, QuoteDto, ShareDto } from '@toursaas/contracts';
-import { PLANS, SHARE_TOKEN_PATTERN } from '@toursaas/contracts';
+import { PLANS, SHARE_TOKEN_PATTERN, applyLimitOverrides } from '@toursaas/contracts';
 import { withTenant } from '@/shared/tenant/context';
 import type { LeadsPublicContract } from '@/modules/leads/leads.public';
 import type { OrganizationsPublicContract } from '@/modules/organizations/organizations.public';
@@ -48,7 +48,7 @@ export class CreateItineraryUseCase {
     const now = this.now();
     const expired = org.plan !== 'free' && org.planEndsAt !== null && org.planEndsAt.getTime() <= now.getTime();
     const plan = PLANS[expired ? 'free' : org.plan];
-    const limit = plan.limits.itinerariesPerMonth;
+    const limit = applyLimitOverrides(plan.limits, org.limitOverrides).itinerariesPerMonth;
     if (limit !== null && (await this.repo.countSince(istMonthStart(now))) >= limit) {
       throw AppError.forbidden(`Your ${plan.name} plan allows ${limit} itineraries a month. Upgrade your plan to make more.`, 'PLAN_LIMIT');
     }

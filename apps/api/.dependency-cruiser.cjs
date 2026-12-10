@@ -17,7 +17,7 @@ const MODULE_TIERS = [
   ['leads'], //                  Tier 3: a lead belongs to a customer and a team member
   ['itineraries'], //            Tier 4: built from catalogue, leads and the plan
   ['bookings'], //               Tier 5: made from an approved itinerary
-  ['notifications', 'dashboard'], // Tier 6: read what needs attention from the modules below
+  ['notifications', 'dashboard', 'platform'], // Tier 6: read from the modules below (platform: the product owner's view of agencies)
 ];
 
 const tierRules = MODULE_TIERS.map((tier, index) => {

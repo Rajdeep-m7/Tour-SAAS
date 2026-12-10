@@ -28,7 +28,7 @@ export class FakeUsers implements UserRepositoryPort {
   async upsertByPhone(p: string) {
     const found = await this.findByPhone(p);
     if (found) return found;
-    const u: User = { id: id(), phone: p, name: null, status: 'active' };
+    const u: User = { id: id(), phone: p, name: null, status: 'active', lastLoginAt: null };
     this.rows.push(u);
     return u;
   }
@@ -52,6 +52,26 @@ export class FakeMemberships implements MembershipRepositoryPort {
   async findActiveAcrossAgencies(userId: string) { return this.rows.filter((r) => r.userId === userId && r.status === 'active'); }
   currentOrgId: string | null = null;
   async listInCurrentAgency() { return this.rows.filter((r) => r.orgId === this.currentOrgId); }
+  async setStatusInAgency(orgId: string, userId: string, status: 'active' | 'disabled') {
+    const r = this.rows.find((x) => x.orgId === orgId && x.userId === userId);
+    if (!r) return false;
+    r.status = status;
+    return true;
+  }
+  async setRoleInAgency(orgId: string, userId: string, role: Membership['role']) {
+    const r = this.rows.find((x) => x.orgId === orgId && x.userId === userId);
+    if (!r) return false;
+    r.role = role;
+    return true;
+  }
+  async listInAgency(orgId: string) { return this.rows.filter((r) => r.orgId === orgId); }
+  async lastLoginByAgency() { return {}; }
+  async countAllActive() { return this.rows.filter((r) => r.status === 'active').length; }
+  async countActiveByAgency(orgIds: string[]) {
+    const out: Record<string, number> = {};
+    for (const r of this.rows) if (r.status === 'active' && orgIds.includes(r.orgId)) out[r.orgId] = (out[r.orgId] ?? 0) + 1;
+    return out;
+  }
   async deleteAllInAgency(orgId: string) {
     for (let i = this.rows.length - 1; i >= 0; i--) if (this.rows[i]!.orgId === orgId) this.rows.splice(i, 1);
   }
@@ -102,9 +122,35 @@ export class FakeTokens implements TokenSignerPort {
 export class FakeOrganizations implements OrganizationsPublicContract {
   readonly rows: OrganizationSummary[] = [];
   async create(name: string) {
-    const o: OrganizationSummary = { id: id(), name, plan: 'free', planEndsAt: null, status: 'active' };
+    const o: OrganizationSummary = { id: id(), name, plan: 'free', planEndsAt: null, status: 'active', codePrefix: null, createdAt: new Date(), adminNote: null, limitOverrides: { itinerariesPerMonth: null, members: null } };
     this.rows.push(o);
     return o;
+  }
+  async list(_q: object, page: number, limit: number) {
+    return { items: this.rows.slice((page - 1) * limit, page * limit), total: this.rows.length };
+  }
+  async setPlan(i: string, plan: OrganizationSummary['plan'], endsAt: Date | null) {
+    const o = this.rows.find((r) => r.id === i);
+    if (o) { o.plan = plan; o.planEndsAt = endsAt; }
+  }
+  async counts() {
+    const byStatus = { active: 0, suspended: 0 };
+    const byPlan = { free: 0, individual: 0, enterprise: 0 };
+    for (const o of this.rows) { byStatus[o.status] += 1; byPlan[o.plan] += 1; }
+    return { total: this.rows.length, byStatus, byPlan };
+  }
+  async countCreatedSince(since: Date) { return this.rows.filter((o) => o.createdAt >= since).length; }
+  async setLimitOverrides(i: string, limitOverrides: OrganizationSummary['limitOverrides']) {
+    const o = this.rows.find((r) => r.id === i);
+    if (o) o.limitOverrides = limitOverrides;
+  }
+  async setAdminNote(i: string, note: string | null) {
+    const o = this.rows.find((r) => r.id === i);
+    if (o) o.adminNote = note;
+  }
+  async setStatus(i: string, status: OrganizationSummary['status']) {
+    const o = this.rows.find((r) => r.id === i);
+    if (o) o.status = status;
   }
   async getById(i: string) { return this.rows.find((o) => o.id === i) ?? null; }
   async findActiveByIds(ids: string[]) { return this.rows.filter((o) => ids.includes(o.id) && o.status === 'active'); }

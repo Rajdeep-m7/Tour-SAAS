@@ -1,4 +1,4 @@
-import { PLANS, type PlanInfoDto } from '@toursaas/contracts';
+import { PLANS, applyLimitOverrides, type PlanInfoDto } from '@toursaas/contracts';
 import type { IdentityPublicContract } from '@/modules/identity/identity.public';
 import type { OrganizationsPublicContract } from '@/modules/organizations/organizations.public';
 import { AppError } from '@/shared/errors/AppError';
@@ -23,6 +23,7 @@ export class GetPlanInfoUseCase {
     const now = this.now();
     const expired = org.plan !== 'free' && org.planEndsAt !== null && org.planEndsAt.getTime() <= now.getTime();
     const plan = PLANS[expired ? 'free' : org.plan];
+    const limits = applyLimitOverrides(plan.limits, org.limitOverrides);
     const daysLeft =
       org.planEndsAt && !expired ? Math.ceil((org.planEndsAt.getTime() - now.getTime()) / DAY_MS) : expired ? 0 : null;
 
@@ -32,9 +33,9 @@ export class GetPlanInfoUseCase {
         name: plan.name,
         price_per_month_paise: plan.pricePerMonthPaise,
         limits: {
-          itineraries_per_month: plan.limits.itinerariesPerMonth,
-          members: plan.limits.members,
-          shared_messages_per_month: plan.limits.sharedMessagesPerMonth,
+          itineraries_per_month: limits.itinerariesPerMonth,
+          members: limits.members,
+          shared_messages_per_month: limits.sharedMessagesPerMonth,
         },
         features: plan.features,
       },

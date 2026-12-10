@@ -1,10 +1,11 @@
-import { isValidObjectId, type HydratedDocument } from 'mongoose';
+import { isValidObjectId, Types, type HydratedDocument } from 'mongoose';
 import type { RoleKey } from '@toursaas/contracts';
 import { withTenant } from '@/shared/tenant/context';
 import type { WithOrg } from '@/shared/tenant/plugin';
 import type { Membership, NewMembership } from '../domain/membership.entity';
 import type { MembershipRepositoryPort } from '../domain/membership.repository.port';
 import { MembershipModel, type MembershipDoc } from './membership.schema';
+import { UserModel } from './user.schema';
 
 type Doc = HydratedDocument<MembershipDoc> & WithOrg;
 
@@ -37,6 +38,53 @@ export class MongoMembershipRepository implements MembershipRepositoryPort {
   async listInCurrentAgency(): Promise<Membership[]> {
     const docs = await MembershipModel.find().sort({ createdAt: 1 });
     return docs.map((d) => toEntity(d as Doc));
+  }
+
+  async countActiveByAgency(orgIds: string[]): Promise<Record<string, number>> {
+    const ids = orgIds.filter((id) => isValidObjectId(id)).map((id) => new Types.ObjectId(id));
+    if (ids.length === 0) return {};
+    // Deliberate cross-agency read: the platform admin looks at every agency.
+    const rows = await MembershipModel.aggregate<{ _id: Types.ObjectId; n: number }>([
+      { $match: { org_id: { $in: ids }, status: 'active' } },
+      { $group: { _id: '$org_id', n: { $sum: 1 } } },
+    ]).option({ skipTenant: true });
+    return Object.fromEntries(rows.map((r) => [r._id.toString(), r.n]));
+  }
+
+  async setStatusInAgency(orgId: string, userId: string, status: 'active' | 'disabled'): Promise<boolean> {
+    if (!isValidObjectId(orgId) || !isValidObjectId(userId)) return false;
+    const res = await withTenant(orgId, () => MembershipModel.updateOne({ user_id: userId }, { $set: { status } }));
+    return res.matchedCount > 0;
+  }
+
+  async setRoleInAgency(orgId: string, userId: string, role: RoleKey): Promise<boolean> {
+    if (!isValidObjectId(orgId) || !isValidObjectId(userId)) return false;
+    const res = await withTenant(orgId, () => MembershipModel.updateOne({ user_id: userId }, { $set: { role_key: role } }));
+    return res.matchedCount > 0;
+  }
+
+  async listInAgency(orgId: string): Promise<Membership[]> {
+    if (!isValidObjectId(orgId)) return [];
+    const docs = await withTenant(orgId, () => MembershipModel.find().sort({ createdAt: 1 }));
+    return docs.map((d) => toEntity(d as Doc));
+  }
+
+  async lastLoginByAgency(orgIds: string[]): Promise<Record<string, Date>> {
+    const ids = orgIds.filter((id) => isValidObjectId(id)).map((id) => new Types.ObjectId(id));
+    if (ids.length === 0) return {};
+    // Deliberate cross-agency read: the platform admin looks at every agency.
+    const rows = await MembershipModel.aggregate<{ _id: Types.ObjectId; at: Date }>([
+      { $match: { org_id: { $in: ids }, status: 'active' } },
+      { $lookup: { from: UserModel.collection.name, localField: 'user_id', foreignField: '_id', as: 'u' } },
+      { $unwind: '$u' },
+      { $match: { 'u.last_login_at': { $ne: null } } },
+      { $group: { _id: '$org_id', at: { $max: '$u.last_login_at' } } },
+    ]).option({ skipTenant: true });
+    return Object.fromEntries(rows.map((r) => [r._id.toString(), r.at]));
+  }
+
+  countAllActive(): Promise<number> {
+    return MembershipModel.countDocuments({ status: 'active' }).setOptions({ skipTenant: true });
   }
 
   async deleteAllInAgency(orgId: string): Promise<void> {

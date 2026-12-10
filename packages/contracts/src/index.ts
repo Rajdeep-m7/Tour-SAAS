@@ -11,3 +11,4 @@ export * from './itineraries';
 export * from './bookings';
 export * from './notifications';
 export * from './dashboard';
+export * from './platform';

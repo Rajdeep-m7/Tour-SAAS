@@ -8,6 +8,9 @@ import {
   RouteModel,
   VehicleModel,
 } from '@/modules/catalogue/infrastructure/catalogue.schemas';
+import { AuditLogModel } from '@/modules/platform/infrastructure/auditLog.schema';
+import { PaymentModel } from '@/modules/platform/infrastructure/payment.schema';
+import { OtpModel } from '@/modules/identity/infrastructure/otp.schema';
 import { NotificationReadModel } from '@/modules/notifications/infrastructure/notificationRead.schema';
 import { BookingModel } from '@/modules/bookings/infrastructure/booking.schema';
 import { ItineraryModel } from '@/modules/itineraries/infrastructure/itinerary.schema';
@@ -62,6 +65,9 @@ export async function wipeAll() {
     ItineraryModel.deleteMany({}).setOptions(all),
     BookingModel.deleteMany({}).setOptions(all),
     NotificationReadModel.deleteMany({}).setOptions(all),
+    AuditLogModel.deleteMany({}),
+    PaymentModel.deleteMany({}),
+    OtpModel.deleteMany({}),
     DestinationModel.deleteMany({}).setOptions(all),
     HotelModel.deleteMany({}).setOptions(all),
     VehicleModel.deleteMany({}).setOptions(all),
