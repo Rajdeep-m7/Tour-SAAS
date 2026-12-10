@@ -102,7 +102,7 @@ const limitsDto = (o: OrganizationSummary, now: Date): LimitsDto => {
 
 export const MAX_LOGIN_FAILURES = 5;
 export const LOGIN_LOCK_MS = 15 * 60 * 1000;
-const MAX_TRACKED = 1000;
+const MAX_TRACKED_STRANGERS = 1000;
 
 const digest = (s: string) => createHash('sha256').update(s).digest();
 
@@ -113,7 +113,17 @@ const digest = (s: string) => createHash('sha256').update(s).digest();
  */
 export class PlatformLoginUseCases {
   private readonly passwordDigest: Buffer | null;
-  private readonly failures = new Map<string, { count: number; firstAt: number }>();
+  /**
+   * Wrong tries per number. Allow-listed admin numbers live in their own map that is never evicted
+   * (it can hold at most one entry per admin), so flooding the endpoint with made-up numbers cannot
+   * push an admin's lock out. Unknown numbers are locked the same way, so the lock does not reveal
+   * which numbers are admins, but they are capped and the oldest is dropped.
+   */
+  private readonly adminFailures = new Map<string, { count: number; firstAt: number }>();
+  private readonly strangerFailures = new Map<string, { count: number; firstAt: number }>();
+  private failuresFor(phone: string) {
+    return this.admins.has(phone) ? this.adminFailures : this.strangerFailures;
+  }
 
   constructor(
     private readonly admins: ReadonlySet<string>,
@@ -128,8 +138,9 @@ export class PlatformLoginUseCases {
   /** Returns a session token for an admin number with the right password. */
   async login(phone: string, password: string): Promise<string> {
     const t = this.now();
-    const f = this.failures.get(phone);
-    if (f && t - f.firstAt >= LOGIN_LOCK_MS) this.failures.delete(phone);
+    const failures = this.failuresFor(phone);
+    const f = failures.get(phone);
+    if (f && t - f.firstAt >= LOGIN_LOCK_MS) failures.delete(phone);
     else if (f && f.count >= MAX_LOGIN_FAILURES) {
       throw AppError.tooManyRequests('Too many wrong tries. Try again in a few minutes.', 'LOGIN_LOCKED');
     }
@@ -137,12 +148,12 @@ export class PlatformLoginUseCases {
     // Compare digests of equal length in constant time, so timing reveals nothing about the password.
     const ok = this.admins.has(phone) && this.passwordDigest !== null && timingSafeEqual(digest(password), this.passwordDigest);
     if (!ok) {
-      const cur = this.failures.get(phone);
-      if (!cur && this.failures.size >= MAX_TRACKED) this.failures.delete(this.failures.keys().next().value as string);
-      this.failures.set(phone, { count: (cur?.count ?? 0) + 1, firstAt: cur?.firstAt ?? t });
+      const cur = failures.get(phone);
+      if (!cur && failures === this.strangerFailures && failures.size >= MAX_TRACKED_STRANGERS) failures.delete(failures.keys().next().value as string);
+      failures.set(phone, { count: (cur?.count ?? 0) + 1, firstAt: cur?.firstAt ?? t });
       throw AppError.unauthorized('That number or password is not right', 'INVALID_CREDENTIALS');
     }
-    this.failures.delete(phone);
+    failures.delete(phone);
     return this.tokens.sign(phone);
   }
 }

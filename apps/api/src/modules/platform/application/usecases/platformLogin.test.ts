@@ -30,6 +30,13 @@ describe('platform admin login', () => {
     expect(await code(login.login(ADMIN, 'anything'))).toBe('INVALID_CREDENTIALS');
   });
 
+  it('cannot be unlocked by flooding it with failed logins for other numbers', async () => {
+    const { login } = setup();
+    for (let i = 0; i < MAX_LOGIN_FAILURES; i++) await code(login.login(ADMIN, 'bad'));
+    for (let i = 0; i < 3000; i++) await code(login.login(`+91900${String(i).padStart(7, '0')}`, 'bad'));
+    expect(await code(login.login(ADMIN, 'pw-123456'))).toBe('LOGIN_LOCKED');
+  });
+
   it('locks after the allowed wrong tries and unlocks once the time has passed', async () => {
     const { login, advance } = setup();
     for (let i = 0; i < MAX_LOGIN_FAILURES; i++) expect(await code(login.login(ADMIN, 'bad'))).toBe('INVALID_CREDENTIALS');
